@@ -17,8 +17,10 @@ CDR 检查点、SVG/PDF、四步预览和离线 HTML；每次使用独立输出�
 新增的分发回归覆盖端口占用、PID/创建时间/路径身份、未完成请求的停止保护、
 尚未就绪的服务不重复启动、校验文件不覆盖和 CMD 的 ASCII/CRLF 格式。
 当前源码测试为 60 项及 7 个子测试。已有 0.4.0 原生/UI 和两宿主证据在接口未变处
-复用；本次没有重新运行 Codex/DSH 模型回合。GitHub Actions 配置已提供，尚未在
-GitHub 托管运行；上传仓库后才会执行。
+复用；本次没有重新运行 Codex/DSH 模型回合。
+源码上传后，GitHub Windows CI 针对提交 `bd86f5c` 通过依赖安装、单元测试、
+只读诊断和源码包构建。托管 CI 不包含真实 CorelDRAW 原生操作。
+[查看该次运行](https://github.com/Nolanlaw/coreldraw-live-mcp/actions/runs/40519020226)
 
 ## 已执行的验收
 
