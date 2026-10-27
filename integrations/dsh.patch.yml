@@ -1,0 +1,10 @@
+# Native DSH MCP client, sharing the same single Corel writer as Codex.
+- insert:
+    - id: mcp-coreldraw-local
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: coreldraw_local
+        transport: streamable-http
+        url: http://127.0.0.1:18765/mcp
+        toolCallTimeoutMs: 330000
+        failOnStartupError: false

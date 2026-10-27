@@ -1,0 +1,132 @@
+# Changelog
+
+## 0.4.1+local2019 — portable Windows source distribution (2026-10-27)
+
+- Add project-relative Install/Start/Stop/Doctor/Config/Workspace/Demo command
+  entries backed by Python's standard library; retain the tested dependency lock.
+- Validate Python 3.12 x64 and the project-local venv. Installation uses public
+  PyPI, supports a prepared wheelhouse and never writes a global client profile.
+- Wait for HTTP readiness, reuse an owned running service, reject unrelated
+  listeners and verify process creation time, root and command before stopping.
+  Keep the SQLite unfinished-request guard and the Corel documents open.
+- Add English/Chinese quick starts, an original schematic preview, contribution,
+  troubleshooting, security and publishing instructions plus Windows GitHub CI.
+- Export only reviewed public source/assets and bundled third-party licenses.
+  Generate a per-file manifest and SHA-256 sidecar without overwriting a delivery.
+- Verify fresh public-PyPI installation in a relocated Unicode/space/quote path,
+  source tests and native HTTP create/read/image/save/checkpoint/replay behavior.
+  Original complex-figure and actual host results are reused where interfaces
+  are unchanged; no new Codex/DSH model run or public upload is implied.
+
+## 0.4.0+local2019 — native workspace and three presentation modes (2026-10-27)
+
+- Extend the shared MCP with a local workspace using the official TypeScript SDK;
+  native writes still enter the existing document-bound STA queue.
+- Add immediate progress/session metadata, quick/object/stroke display modes,
+  native SVG+PNG batch capture and persistent recording selection after restart.
+- Reuse Vivus for stroke tracing and DOMPurify 3.4.17 plus native CSSOM for isolated
+  SVG presentation. Reject remote resources and active content; ship licenses/lock.
+- Keep only confirmed batches on an immutable sequence, unaffected by preview updates.
+- Register content-addressed native checkpoints. Restore a selected checkpoint as
+  a new verified working copy, retaining original unsaved human work; deduplicate requests.
+- Reread native content before resuming after handoff. Expose native selection and
+  page-relative region scopes without expanding empty selection.
+- Verify real workspace buttons, native preservation, timed playback, keyboard/mobile,
+  hostile SVG isolation and offline replay. Historical failures remain evidence.
+- Keep the existing public complex-figure and actual Codex/DSH acceptance; no change
+  to their original input, current CDR or host model/provider/permission defaults.
+
+## 0.3.1+local2019 — shared clients and complex-figure acceptance (2026-10-27)
+
+- Reuse FastMCP HTTP and both hosts' native MCP clients with one STA writer.
+- Add scoped object/text inspection and native region PNG previews with unchanged-state checks.
+- Batch constant metadata queries through Corel CQL and hash every native curve element;
+  retain control points, node types and flags rather than sampling coastlines.
+- Return changed objects by default after a batch while still verifying the whole document.
+- Resolve SVG language switches according to W3C SVG rules before native import.
+- Strictly validate SVG exports and remove only Corel 2019's confirmed malformed
+  Sodipodi linespacing/role metadata tokens; never recover arbitrary broken XML.
+- Save/reopen fresh SVG imports before establishing the native editing baseline;
+  independent untouched controls distinguish importer serialization from edits.
+- Retain imported physical dimensions to avoid geometry-only stroke scaling and a
+  Corel 2019 Outline.ScaleWithShape setter fault found during complex-map testing.
+- Add accurate MCP read-only annotations, shared hidden launch/stop entries and
+  a stop guard for unfinished native requests.
+- Add minimal host configuration fragments with compare-before-replace/readback
+  and original config recovery. Models, providers and credentials are retained.
+- Keep source distribution separate from the public map's CC BY-SA 2.5 license.
+- Host-run results, public-figure checks and remaining version/feature boundaries
+  are recorded in RELEASE_VALIDATION.md and the local acceptance evidence.
+
+## 0.3.0+local2019 — CorelDRAW 2019 source preview (2026-10-27)
+
+Local-fork changes based on CubicDev1/corel-mcp commit
+235affbfc76c1fb24bae152f52628d888eb42845. Original copyright and NOTICE are retained.
+
+- Load installed native constants, preserve API units/origins, and bind documents/pages explicitly.
+- Add typed curves/connectors, surgical text edits and explicit missing-glyph font ranges.
+- Verify patch intent/preservation, command-group rollback and scoped undo/redo.
+- Persist stable request receipts; query timeouts without blind duplicate writes.
+- Verify saved clean native checkpoints by hashes and native reopen on Corel 2019.
+- Build offline replay from committed previews; add bound inline MCP image content.
+- Fix preview/export helpers that changed the caller's document unit, exposed by the inch regression.
+- Replace directory-wide distribution with a reviewed source allowlist and per-file archive manifest.
+- Bind legacy layout getter closures explicitly; full configured F/B lint checks pass.
+- Add a non-overwriting, relocated project MCP configuration generator.
+- Retain explicit limits: real business complex figures, broader host/client versions, region previews,
+  automated layout/generation, print certification and stable-release gates remain open.
+
+Inline image delivery follows the Apache-2.0 approach in Anhfurev/coreldraw-mcp's
+server/tools/vision.py, integrated into this fork's bound, verified read path.
+
+## 0.2.2 — Release hygiene and export timeout
+
+### Fixed
+
+- Ensured HTTP/HTTPS startup logs render URLs without literal braces.
+- Applied a 300-second timeout to every direct export, preview, and batch-export COM call.
+- Removed machine-specific `.mcp.json` and stale v0.1.0 context documents.
+- Removed assistant/harness scaffolding from the distributable project tree.
+- Added an explicit release builder with deny-list validation.
+- Expanded Ruff F/B checks to the complete `server` and `tests` trees.
+- Completed English tool-facing strings in `text.py` and `export.py`.
+
+## 0.2.1 — Runtime hardening
+
+### Fixed
+
+- Fixed all seven single-file export closures that raised `UnboundLocalError`.
+- Preview/export no longer changes selection, layer visibility, or printable state.
+- Zero open documents is reported as a healthy connected state.
+- Added lazy CorelDRAW attachment after server startup.
+- Added external document fingerprints and active-page shape indexing.
+- Disabled blind retries for mutations and added longer export timeouts.
+- Added overwrite protection and optional `COREL_OUTPUT_ROOT` enforcement.
+- Added FastMCP decorator-based tool registration, CI, and export/session regression tests.
+- Split optional agent, data-merge, and HTTPS dependencies.
+
+## 0.2.0 — Live Edit Core
+
+### Added
+
+- Compact live-edit MCP tool profile.
+- Explicit document sessions and revision checks.
+- Recursive document inspection with stable CorelDRAW shape IDs.
+- Atomic `apply_operations` transaction engine.
+- Separate attach, create, save, Save As, preview, export, undo, redo, and detach tools.
+- Structured error metadata and platform-independent unit tests.
+- Phased implementation and release-gate documentation.
+
+### Fixed
+
+- Double top-left/CorelDRAW Y conversion during reference reconstruction.
+- Nested STA tool calls that could block for the COM timeout.
+- Automatic launch of another CorelDRAW instance during live-edit attachment.
+- Implicit Save As to `output/saved_document.cdr` in the new live API.
+- Large default tool catalog used by the bundled agent.
+
+### Compatibility
+
+- Set `COREL_TOOL_PROFILE=legacy` to expose the 0.1.x tools during migration.
+- The production default is `COREL_TOOL_PROFILE=compact`.
+- The default attach policy is `COREL_ATTACH_POLICY=existing_only`.
