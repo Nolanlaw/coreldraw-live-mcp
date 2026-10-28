@@ -9,6 +9,10 @@ REFERENCE = {
     "cdrPolygonShape": 4, "cdrBitmapShape": 5, "cdrGroupShape": 7,
     "cdrConnectorShape": 19, "cdrRGBColorImage": 4, "cdrPNG": 802,
     "cdrSVG": 1345, "cdrCurrentPage": 1, "cdrNoFill": 0, "cdrUniformFill": 1,
+    "cdrBMP": 769, "cdrJPEG": 774, "cdrTIFF": 772, "cdrColorMixed": 99, "cdrCustom": 0,
+    "cdrTraceLineArt": 1, "cdrTraceLogo": 2, "cdrTraceDetailedLogo": 3, "cdrTraceClipart": 4,
+    "cdrTraceLowQualityImage": 5, "cdrTraceHighQualityImage": 6,
+    "cdrTraceTechnical": 7, "cdrTraceLineDrawing": 8,
 }
 VALUES = dict(REFERENCE)
 SOURCE = {"source": "documented_2019_reference", "verified_host": False}

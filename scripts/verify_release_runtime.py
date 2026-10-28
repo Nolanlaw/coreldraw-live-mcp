@@ -40,7 +40,7 @@ async def verify(project, evidence, report):
         async with ClientSession(read,write) as client:
             await client.initialize()
             tools=(await client.list_tools()).tools
-            assert len(tools)==25
+            assert len(tools)==26
             schema=next(tool.inputSchema for tool in tools if tool.name=="apply_operations")
             assert "request_id" in schema["required"] and "fallback_font_family" in json.dumps(schema)
             status=decode(await client.call_tool("corel_status",{}))

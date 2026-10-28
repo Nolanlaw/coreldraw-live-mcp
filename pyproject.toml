@@ -1,7 +1,7 @@
 # Modified for the CorelDRAW 2019 local fork; see CHANGELOG.md.
 [project]
 name = "coreldraw-live-mcp"
-version = "0.4.1+local2019"
+version = "0.4.2+local2019"
 description = "Safe live CorelDRAW editing through a local MCP server"
 readme = "README.md"
 license = { file = "LICENSE" }

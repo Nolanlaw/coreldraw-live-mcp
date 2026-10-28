@@ -69,11 +69,14 @@ def check_patch(before, after, operations, results, allowed_changes=None):
         "fill.set_rgb": {"fill"}, "fill.set_cmyk": {"fill"}, "fill.remove": {"fill"},
         "outline.set": {"outline"},
         "connector.set_ports": {"bounds", "connection"},
+        "shape.move_to_layer": {"layer"},
     }
     for op, receipt in zip(operations, results):
         kind, sid = op["op"], receipt.get("shape_id")
         if sid and sid not in previous:
             expected_new.add(sid)
+        if kind == "bitmap.trace":
+            expected_new.update(receipt.get("created_ids", []))
         if kind == "shape.delete":
             expected_deleted.add(sid)
             expected_deleted.update(key for key, shape in previous.items() if sid in shape["parent_path"])
@@ -94,6 +97,27 @@ def check_patch(before, after, operations, results, allowed_changes=None):
             explicit[key] = fields
         for key in permissions:
             permissions[key].intersection_update(explicit.get(key, set()))
+    # Moving a group changes the layer of its nested children as a consequence,
+    # while keeping their hierarchy and all other fields protected.
+    moved_layers = {}
+    for op, receipt in zip(operations, results):
+        sid = receipt.get("shape_id")
+        if op["op"] == "shape.move_to_layer" and sid:
+            moved_layers[sid] = op["layer"]
+    for sid, layer in list(moved_layers.items()):
+        if "layer" in permissions.get(sid, set()):
+            for key, item in previous.items():
+                if sid in item.get("parent_path", []):
+                    permissions.setdefault(key, set()).add("layer")
+                    moved_layers.setdefault(key, layer)
+    for sid, layer in moved_layers.items():
+        if sid in current and current[sid].get("layer") != layer:
+            raise RuntimeError(f"READBACK_FAILED: destination layer differs for {sid}")
+    if moved_layers and all(op["op"] in {"shape.move_to_layer", "layer.create"} for op in operations):
+        before_order = [item["shape_id"] for item in before["shapes"] if item["shape_id"] not in moved_layers]
+        after_order = [item["shape_id"] for item in after["shapes"] if item["shape_id"] not in moved_layers]
+        if before_order != after_order:
+            raise RuntimeError("PRESERVATION_FAILED: relative order of unmoved objects changed")
     # Parent bounding boxes and native attached connector endpoints are
     # mechanically derived from the edited target, rather than unrelated edits.
     for key in list(permissions):
@@ -168,7 +192,7 @@ def check_patch(before, after, operations, results, allowed_changes=None):
             if shape.get("text_overflow"):
                 raise RuntimeError("TEXT_OVERFLOW: Corel reports a paragraph overflow")
         desired = {}
-        if kind in {"shape.create_rectangle", "shape.create_ellipse", "shape.set_bounds"}:
+        if kind in {"shape.create_rectangle", "shape.create_ellipse", "shape.set_bounds", "bitmap.import"}:
             desired = op["bounds"]
         elif kind == "shape.move":
             desired = {key: op[key] for key in ("x", "y")}

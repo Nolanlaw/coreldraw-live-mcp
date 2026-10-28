@@ -9,6 +9,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
 
 from core.constants import cdr, shape_type, SOURCE
@@ -20,6 +21,26 @@ from tools.text import _get_text_content, _set_text_bold, _set_text_content, _se
 PORTS = {"top":"cdrTopMiddle", "right":"cdrMiddleRight", "bottom":"cdrBottomMiddle", "left":"cdrMiddleLeft",
          "center":"cdrCenter", "top_left":"cdrTopLeft", "top_right":"cdrTopRight",
          "bottom_left":"cdrBottomLeft", "bottom_right":"cdrBottomRight"}
+BITMAP_FILTERS = {'.png': 'cdrPNG', '.jpg': 'cdrJPEG', '.jpeg': 'cdrJPEG',
+                  '.bmp': 'cdrBMP', '.tif': 'cdrTIFF', '.tiff': 'cdrTIFF'}
+TRACE_TYPES = {'line_art': 'cdrTraceLineArt', 'logo': 'cdrTraceLogo',
+               'detailed_logo': 'cdrTraceDetailedLogo', 'clipart': 'cdrTraceClipart',
+               'low_quality_image': 'cdrTraceLowQualityImage', 'high_quality_image': 'cdrTraceHighQualityImage',
+               'technical': 'cdrTraceTechnical', 'line_drawing': 'cdrTraceLineDrawing'}
+
+
+def _bitmap_source(op):
+    path = Path(op['path'])
+    if not path.is_absolute() or not path.is_file() or path.suffix.lower() not in BITMAP_FILTERS:
+        raise ValueError('Bitmap source must be an existing absolute PNG, JPEG, BMP or TIFF file')
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    result = digest.hexdigest()
+    if op.get('source_sha256') and result != op['source_sha256'].lower():
+        raise ValueError('Bitmap source SHA-256 does not match')
+    return result
 
 
 def _safe_attr(obj: Any, name: str, default: Any = None):
@@ -44,12 +65,14 @@ class ShapeIndex:
     def __init__(self, page):
         self.by_id = {}
         self.by_name = {}
-        for shape, _ in _walk_shapes(page.Shapes):
-            self.add(shape)
+        self.parent_paths = {}
+        for shape, parent in _walk_shapes(page.Shapes):
+            self.add(shape, parent)
 
-    def add(self, shape):
+    def add(self, shape, parent=None):
         sid = str(shape.StaticID)
         self.by_id[sid] = shape
+        self.parent_paths[sid] = parent or []
         name = str(_safe_attr(shape, "Name", "") or "")
         if name:
             self.by_name.setdefault(name, []).append(shape)
@@ -302,6 +325,7 @@ def prepare_operations(doc, operations):
     virtual_types = {}
     deleted = set()
     layers = {str(layer.Name) for layer in _safe_attr(doc.ActivePage, "Layers", []) or []}
+    new_layers = set()
     for op in normalized:
         name = op["op"]
         target = _target_id(op)
@@ -320,11 +344,23 @@ def prepare_operations(doc, operations):
                     raise ValueError(f"Target is not a curve: {target}")
                 if name == "connector.set_ports" and int(shape.Type) != cdr("cdrConnectorShape"):
                     raise ValueError(f"Target is not a connector: {target}")
+                if name == "shape.move_to_layer":
+                    if index.parent_paths[str(shape.StaticID)]:
+                        raise ValueError("Move the containing group instead of extracting a nested object")
+                    if not bool(_safe_attr(shape.Layer, "Editable", True)):
+                        raise ValueError(f"Source layer is locked: {target}")
+                if name == "bitmap.trace":
+                    if int(shape.Type) != cdr("cdrBitmapShape"):
+                        raise ValueError("Native trace requires a bitmap object")
+                    if index.parent_paths[str(shape.StaticID)]:
+                        raise ValueError("Native trace requires a top-level bitmap")
+                    if not bool(_safe_attr(shape.Layer, "Editable", True)):
+                        raise ValueError("Bitmap source layer is locked")
             if name == "outline.set" and native_type == cdr("cdrConnectorShape") and SOURCE.get("major") == 21:
                 raise ValueError("HOST_LIMITATION: Corel 2019 connector outline setters report faults after partial changes; keep its default style")
             if name == "shape.delete":
                 deleted.add(target)
-        if name.startswith("shape.create_") or name.startswith("text.create_") or name in {"connector.create", "shape.group"}:
+        if name.startswith("shape.create_") or name.startswith("text.create_") or name in {"connector.create", "shape.group", "bitmap.import"}:
             if op.get("name"):
                 if op["name"] in virtual or op["name"] in index.by_name:
                     raise ValueError("New object names must be unique within the page")
@@ -333,6 +369,7 @@ def prepare_operations(doc, operations):
                     cdr("cdrTextShape") if name.startswith("text.create_") else
                     cdr("cdrGroupShape") if name == "shape.group" else
                     cdr("cdrCurveShape") if name == "shape.create_curve" else
+                    cdr("cdrBitmapShape") if name == "bitmap.import" else
                     cdr("cdrEllipseShape") if name == "shape.create_ellipse" else cdr("cdrRectangleShape"))
             if op.get("layer") and op["layer"] not in layers:
                 raise ValueError(f"Layer does not exist: {op['layer']}")
@@ -340,6 +377,35 @@ def prepare_operations(doc, operations):
             if op["name"] in layers:
                 raise ValueError("Layer already exists")
             layers.add(op["name"])
+            new_layers.add(op["name"])
+        if name == "shape.move_to_layer":
+            if op["layer"] not in layers:
+                raise ValueError(f"Layer does not exist: {op['layer']}")
+            if op["layer"] not in new_layers:
+                _layer(doc.ActivePage, op["layer"])
+        if name == "bitmap.import":
+            _bitmap_source(op)
+            if op.get("layer") and op["layer"] not in new_layers:
+                _layer(doc.ActivePage, op["layer"])
+        if name == "bitmap.trace":
+            if len(normalized) != 1:
+                raise ValueError("Trace a bitmap in its own batch")
+            if op.get("name") and op["name"] in index.by_name:
+                raise ValueError("Trace output name must be unique within the page")
+        if name == "shape.boolean":
+            if len(normalized) != 1:
+                raise ValueError("Perform a boolean operation in its own batch")
+            source, target_shape = index.resolve(op['source_id']), index.resolve(op['target_id'])
+            if str(source.StaticID) == str(target_shape.StaticID):
+                raise ValueError('Boolean source and target must be distinct')
+            supported = {cdr('cdrRectangleShape'), cdr('cdrEllipseShape'), cdr('cdrCurveShape'), cdr('cdrPolygonShape')}
+            for item in (source, target_shape):
+                if int(item.Type) not in supported or index.parent_paths[str(item.StaticID)]:
+                    raise ValueError('Boolean inputs must be top-level vector shapes')
+                if bool(_safe_attr(item, 'Locked', False)) or not bool(_safe_attr(item.Layer, 'Editable', True)):
+                    raise ValueError('Boolean inputs and their layers must be editable')
+            if op.get('name') and op['name'] in index.by_name:
+                raise ValueError('Boolean output name must be unique within the page')
         if name == "shape.group":
             for sid in op["shape_ids"]:
                 if sid not in virtual:
@@ -482,6 +548,60 @@ def apply_operations_raw(doc, operations, on_operation=None):
                     _position(shape, left, top - shape.SizeHeight)
             elif name == "shape.create_curve":
                 shape = _layer(page, op["layer"]).CreateCurve(_native_curve(doc, geo, op["paths"]))
+            elif name == "bitmap.import":
+                source_hash = _bitmap_source(op)
+                layer = _layer(page, op["layer"])
+                image_filter = layer.ImportEx(op['path'], cdr(BITMAP_FILTERS[Path(op['path']).suffix.lower()]),
+                                              doc.Application.CreateStructImportOptions())
+                image_filter.Finish()
+                imported = [(item, parent) for item, parent in _walk_shapes(page.Shapes)
+                            if str(item.StaticID) not in index.by_id]
+                if len(imported) != 1 or int(imported[0][0].Type) != cdr('cdrBitmapShape'):
+                    raise RuntimeError('Bitmap import did not create exactly one bitmap')
+                if _bitmap_source(op) != source_hash:
+                    raise RuntimeError('Bitmap source changed during import')
+                shape = imported[0][0]
+                bounds = Bounds(**op['bounds'])
+                left, bottom, _, _ = geo.rectangle(bounds)
+                shape.SetSize(bounds.width / geo.factor, bounds.height / geo.factor)
+                _position(shape, left, bottom)
+            elif name == "bitmap.trace":
+                source_id = str(shape.StaticID)
+                settings = shape.Bitmap.Trace(cdr(TRACE_TYPES[op['trace_type']]), op['smoothing'],
+                    op['detail_percent'], cdr('cdrColorMixed'), cdr('cdrCustom'), 0, False,
+                    op['remove_background'], False)
+                trace_info = {'curve_count': int(settings.CurveCount), 'node_count': int(settings.NodeCount)}
+                if bool(settings.DeleteOriginalObject):
+                    raise RuntimeError('Native trace unexpectedly selected source deletion')
+                traced = settings.Finish()
+                roots = list(traced)
+                if not roots:
+                    raise RuntimeError('Native trace produced no objects')
+                root_ids = {str(item.StaticID) for item in roots}
+                created = [(item, parent) for item, parent in _walk_shapes(page.Shapes)
+                           if str(item.StaticID) not in index.by_id]
+                if not root_ids.issubset({str(item.StaticID) for item, _ in created}) or any(
+                        str(item.StaticID) not in root_ids and not root_ids.intersection(parent)
+                        for item, parent in created):
+                    raise RuntimeError('Native trace created unexpected objects')
+                for root in roots:
+                    root.Name = (op['name'] if len(roots) == 1 and op['name'] else
+                                 f"{op['name'] or 'agent_trace'}_{root.StaticID}")
+                for item, parent in created:
+                    index.add(item, parent)
+                trace_info.update(source_shape_id=source_id, output_shape_ids=[str(item.StaticID) for item in roots],
+                                  created_ids=[str(item.StaticID) for item, _ in created])
+                shape = roots[0]
+            elif name == "shape.boolean":
+                source, target_shape = index.resolve(op['source_id']), index.resolve(op['target_id'])
+                method = {'union': 'Weld', 'intersect': 'Intersect', 'subtract': 'Trim'}[op['mode']]
+                shape = getattr(source, method)(target_shape, True, True)
+                created = [(item, parent) for item, parent in _walk_shapes(page.Shapes)
+                           if str(item.StaticID) not in index.by_id]
+                if shape is None or len(created) != 1 or str(created[0][0].StaticID) != str(shape.StaticID):
+                    raise RuntimeError('Boolean operation did not create exactly one new shape')
+                shape.Name = op['name'] or f"agent_boolean_{shape.StaticID}"
+                index.add(shape, created[0][1])
             elif name == "curve.set_paths":
                 shape.Curve.CopyAssign(_native_curve(doc, geo, op["paths"]))
             elif name in {"fill.set_rgb", "fill.set_cmyk"}:
@@ -507,6 +627,8 @@ def apply_operations_raw(doc, operations, on_operation=None):
                 shape.Rotate(op["angle_degrees"] - float(shape.RotationAngle))
             elif name == "layer.create":
                 page.CreateLayer(op["name"])
+            elif name == "shape.move_to_layer":
+                shape.MoveToLayer(_layer(page, op["layer"]))
             elif name == "shape.group":
                 selected = doc.Application.CreateShapeRange()
                 for sid in op["shape_ids"]:
@@ -530,10 +652,14 @@ def apply_operations_raw(doc, operations, on_operation=None):
                 page.SetSize(op["width_mm"] / geo.factor, op["height_mm"] / geo.factor)
             item = {"index": number, "op": name}
             if shape is not None:
-                if name.startswith("shape.create_") or name.startswith("text.create_") or name in {"shape.group", "connector.create"}:
+                if name.startswith("shape.create_") or name.startswith("text.create_") or name in {"shape.group", "connector.create", "bitmap.import"}:
                     shape.Name = op.get("name") or f"agent_{shape.StaticID}"
                     index.add(shape)
                 item.update(shape_id=str(shape.StaticID), name=str(_safe_attr(shape, "Name", "") or ""))
+            if name == 'bitmap.import':
+                item['source_sha256'] = source_hash
+            if name == 'bitmap.trace':
+                item.update(trace_info)
             if name in {"append_page", "page.append", "page.add", "add_page"}:
                 item.update(page_index=int(page.Index), total_pages=int(doc.Pages.Count),
                             width_mm=float(page.SizeWidth) * geo.factor, height_mm=float(page.SizeHeight) * geo.factor)

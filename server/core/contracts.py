@@ -153,6 +153,44 @@ class Layer(Model):
     name: str = Field(min_length=1)
 
 
+class MoveToLayer(Target):
+    op: Literal["shape.move_to_layer"]
+    layer: str = Field(min_length=1)
+
+
+class ImportBitmap(Model):
+    op: Literal["bitmap.import"]
+    path: str = Field(min_length=1)
+    bounds: Bounds
+    name: str = ""
+    layer: str = ""
+    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
+
+
+class TraceBitmap(Target):
+    op: Literal["bitmap.trace"]
+    trace_type: Literal["line_art", "logo", "detailed_logo", "clipart", "low_quality_image",
+                        "high_quality_image", "technical", "line_drawing"] = "line_art"
+    smoothing: int = Field(default=-1, ge=-1, le=100)
+    detail_percent: int = Field(default=50, ge=0, le=100)
+    remove_background: bool = False
+    name: str = ""
+
+
+class BooleanShape(Model):
+    op: Literal["shape.boolean"]
+    source_id: str = Field(min_length=1)
+    target_id: str = Field(min_length=1)
+    mode: Literal["union", "intersect", "subtract"]
+    name: str = ""
+
+    @model_validator(mode="after")
+    def distinct_inputs(self):
+        if self.source_id == self.target_id:
+            raise ValueError("Boolean source and target must be distinct")
+        return self
+
+
 class Group(Model):
     op: Literal["shape.group"]
     shape_ids: list[str] = Field(min_length=2)
@@ -186,7 +224,8 @@ class AppendPage(Model):
 
 Operation = Annotated[Union[
     CreatePrimitive, CreateText, TextContent, TextStyle, SetBounds, Move, Resize,
-    Fill, Outline, Rotate, Delete, CreateCurve, EditCurve, Layer, Group, Connector, ConnectorPorts, AppendPage,
+    Fill, Outline, Rotate, Delete, CreateCurve, EditCurve, Layer, MoveToLayer, ImportBitmap, TraceBitmap, BooleanShape,
+    Group, Connector, ConnectorPorts, AppendPage,
 ], Field(discriminator="op")]
 BATCH = TypeAdapter(list[Operation])
 

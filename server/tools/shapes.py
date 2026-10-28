@@ -244,11 +244,11 @@ def set_shape_position(shape_id: str, x: float, y: float) -> ToolResult:
     return ToolResult.fail(result.get("error", "设置位置失败"))
 
 
-_BOOLEAN_OPS = {"union": "Weld", "intersect": "Intersect", "subtract": "Trim", "exclude": "Simplify"}
+_BOOLEAN_OPS = {"union": "Weld", "intersect": "Intersect", "subtract": "Trim"}
 
 
 def boolean_operation(shape_ids: str, operation: str) -> ToolResult:
-    """对指定形状执行布尔运算。shape_ids 为逗号分隔的 ID 列表，operation 支持 union/intersect/subtract/exclude。"""
+    """兼容入口：两个形状的 union/intersect/subtract；保留两个输入。建议使用事务接口。"""
     conn = get_connection()
     if not conn.status.connected:
         return ToolResult.fail("CorelDRAW 未连接")
@@ -258,18 +258,18 @@ def boolean_operation(shape_ids: str, operation: str) -> ToolResult:
 
     def _operate():
         ids = [s.strip() for s in shape_ids.split(",") if s.strip()]
-        if len(ids) < 2:
-            raise ValueError("至少需要两个形状进行布尔运算")
+        if len(ids) != 2 or ids[0] == ids[1]:
+            raise ValueError("布尔运算需要两个不同的形状")
         selected = []
         for sid in ids:
             shape = _find_shape(sid)
             if shape is None:
                 raise ValueError(f"未找到形状: {sid}")
             selected.append(shape)
-        selection = _create_shape_range(selected)
-        method = getattr(selection, _BOOLEAN_OPS[operation])
-        method()
-        return {"operation": operation, "input_ids": ids, "result": "success"}
+        output = getattr(selected[0], _BOOLEAN_OPS[operation])(selected[1], True, True)
+        if output is None:
+            raise RuntimeError("CorelDRAW 未返回布尔结果")
+        return {"operation": operation, "input_ids": ids, "shape_id": _static_id(output), "result": "success"}
 
     result = conn.safe_call(_operate)
     if result["success"]:

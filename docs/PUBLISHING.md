@@ -1,14 +1,14 @@
 # Publish this clean source package
 
-This directory is suitable as a new GitHub repository's content. The distribution
-does not include the original developer's Git history, private host configuration,
-customer artwork or local execution logs. No repository was created or uploaded
-by preparing the ZIP.
+This source package can be used as the content of a GitHub repository. It does not
+include private host configuration, customer artwork or local execution logs.
+Building a ZIP is a local operation; publishing it requires a separate repository
+and release action by its owner.
 
 1. Review README, LICENSE, NOTICE and server/ui/licenses. Keep upstream attribution.
 2. Run the documented unit checks, then test the native workflow in the supported
    Windows/Corel environment. Record other versions separately.
-3. Create your own empty repository and add these extracted files. Keep .gitignore;
+3. Add the reviewed extracted files to the intended repository. Keep .gitignore;
    do not add .venv, logs, output, local profiles or private examples.
 4. GitHub Actions will then run the included Windows unit/build workflow. Local
    validation does not mean that hosted workflow has already run.

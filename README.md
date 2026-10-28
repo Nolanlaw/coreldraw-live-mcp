@@ -30,8 +30,13 @@ objects and saves an editable CDR, checkpoint, SVG, PDF and process replay.*
 
 - **Create and edit native objects:** shapes, Bézier curves, artistic text,
   layers, groups and bound connectors remain in the CDR.
+- **Use a bitmap reference:** import a local image and invoke CorelDRAW's
+  native PowerTRACE to produce editable curves while retaining the bitmap.
+- **Organize and combine:** move top-level objects or groups between layers and
+  create union, intersection or subtraction results while keeping the inputs.
 - **Inspect before changing:** bind an exact document and page, then read objects
-  by ID, text, selection or a page-relative region.
+  by ID, text, selection or a page-relative region. Open an existing CDR by its
+  absolute path, or reuse an already-open document without discarding its edits.
 - **Review and recover:** receive native previews, pause for a human edit,
   undo/redo verified batches, and restore a checked checkpoint to a new working copy.
 - **Watch the process:** use the optional workspace for quick, object-by-object or
@@ -87,6 +92,11 @@ the desired layout, labels, colors and editable output. For an existing drawing:
 > Change only the selected label to F2, preserve the other objects and styles,
 > show a native preview, and save the CDR.
 
+For a protected source, ask the agent to save a working copy to a new path before
+editing. Bitmap tracing produces curves; it does not recognize editable text or
+infer geological meaning. Inspect complex drawings and labels against the source.
+Moving an object between layers can change its stacking order.
+
 Or run **Demo.cmd** to create a fresh output folder and the editable schematic
 shown above. Generated files are stored under `output/`.
 
@@ -123,11 +133,17 @@ open. The normal installer creates no startup task. See
 
 ## Scope and validation
 
-The current local acceptance covers **25 MCP tools**, a complete 33-object native
-demo, a 2,637-object public complex figure, and real Codex and DSH client sessions.
-The portable source was tested after relocation to a path containing Chinese,
-spaces and an apostrophe: 60 tests and 7 subtests passed, followed by real
-create/read/preview/save/checkpoint-reopen operations.
+Version **0.4.2+local2019** exposes 26 MCP tools. Local CorelDRAW 2019 checks
+covered mixed-style text edits, moving a group, PNG/JPEG import, line-art tracing,
+and vector union/intersection/subtraction. A fresh Codex session opened an existing
+CDR; an isolated DSH session edited and saved a native test document. The source
+tests passed 81 tests and 7 subtests. BMP/TIFF import and other trace presets were
+not separately exercised in this increment.
+
+Earlier acceptance also covered a complete 33-object native demo, a 2,637-object
+public complex figure, real Codex and DSH sessions, and a fresh source install in
+a path containing Chinese, spaces and an apostrophe. Those earlier results are
+historical and are not a substitute for validating other environments.
 [Validation details](docs/RELEASE_VALIDATION.md)
 
 The bridge applies typed operations against a bound document and checks the
@@ -135,6 +151,9 @@ result. Unknown outcomes must be reconciled using the same request ID before
 retrying. Complex illustrations, arbitrary CDR/SVG round trips, all fonts,
 other Corel versions and print certification are outside the tested scope.
 Full-document protection can take about a minute on the tested complex map.
+The loopback endpoint is intended for a trusted local computer. Client permissions
+and sandbox settings are configured by the client; loopback alone does not prevent
+other local processes from calling the service.
 
 One early isolated test service exited unexpectedly without a confirmed cause;
 subsequent full-demo and detached-close checks passed. If a service exits,

@@ -69,7 +69,8 @@ def _set_text_content(text, content: str) -> None:
     story = text.Story
     def formatting(span):
         result={}
-        for name in ('Font','Size','Bold','Italic','Underline','Strikeout'):
+        for name in ('Font','Size','Bold','Italic','Underline','Strikethru',
+                     'Position','VertShift','HorizShift'):
             try:value=getattr(span,name)
             except Exception:continue
             if isinstance(value,(str,int,float,bool)):result[name]=value
@@ -97,6 +98,9 @@ def _set_text_content(text, content: str) -> None:
     for kind, first, last, new_first, new_last in reversed(edits):
         if kind == "equal":
             continue
+        # A Corel TextRange retains its old end after an insertion/deletion.
+        # Fetch a fresh Story for each edit and before reading the result.
+        story = text.Story
         replacement = content[new_first:new_last]
         if first < last:
             story.Characters(first + 1, last - first).Text = replacement
@@ -107,6 +111,7 @@ def _set_text_content(text, content: str) -> None:
     # Native range replacement/font assignment may reset the style of the
     # surrounding word. Keep equal characters' formats and let inserted text
     # inherit the replacement/caret format. Apply fonts before all style flags.
+    story = text.Story
     for index,values in enumerate(desired,1):
         span=story.Characters(index,1)
         if 'Font' in values and str(span.Font)!=values['Font']:
@@ -115,6 +120,15 @@ def _set_text_content(text, content: str) -> None:
         span=story.Characters(index,1)
         for name,value in values.items():
             if name!='Font' and getattr(span,name)!=value:setattr(span,name,value)
+    for index, values in enumerate(desired, 1):
+        span = story.Characters(index, 1)
+        for name, value in values.items():
+            actual = getattr(span, name)
+            matches = (abs(float(actual) - float(value)) < 0.001
+                       if isinstance(value, (int, float)) and isinstance(actual, (int, float))
+                       else actual == value)
+            if not matches:
+                raise RuntimeError(f"TEXT_FORMAT_PRESERVATION_FAILED: character {index} {name}: {value!r} -> {actual!r}")
 
 
 def _set_text_font(text, font: str) -> None:

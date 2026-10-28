@@ -29,7 +29,7 @@ def _register_tool(function):
         'inspect_document', 'inspect_objects', 'view_document',
     }
     mcp.tool(annotations={'readOnlyHint':read_only,
-        'destructiveHint':False if read_only else True,
+        'destructiveHint':False if read_only or function.__name__ == 'open_existing_document' else True,
         'idempotentHint':True if read_only or function.__name__ in {'apply_operations', 'restore_checkpoint'} else False,
         'openWorldHint':False})(function)
 
@@ -76,6 +76,7 @@ def register_tools():
         live.list_open_documents,
         live.attach_active_document,
         live.attach_open_document,
+        live.open_existing_document,
         live.create_new_document,
         live.inspect_document,
         live.inspect_objects,

@@ -66,7 +66,8 @@ class ServerRegistrationTests(unittest.TestCase):
             module = self.load_server("coreldraw_mcp_server_fake")
             module.register_tools()
             self.assertEqual(module.mcp.name, "coreldraw-live")
-            self.assertEqual(len(module.mcp.registered), 25)
+            self.assertEqual(len(module.mcp.registered), 26)
+            self.assertIn('open_existing_document', {tool.__name__ for tool in module.mcp.registered})
         finally:
             for name, previous in previous_modules.items():
                 if previous is None:

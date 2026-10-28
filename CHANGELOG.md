@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.2+local2019 — native text, layer and bitmap workflow (2026-10-28)
+
+- Refresh native text ranges after length-changing edits, and read back captured
+  character formatting including font position, shifts and strikethrough.
+- Open an existing CDR by absolute path without desktop automation; reuse an
+  already-open copy and preserve any unsaved edits.
+- Add transactional moving of existing top-level shapes and groups between
+  editable layers, including destination and protected-object checks.
+- Import local bitmap references with SHA-256 verification and invoke the
+  documented native bitmap trace while retaining the source. Generated curve
+  objects are accounted for in transaction preservation and undo/redo checks.
+- Native trace is geometric vectorization; it does not infer editable text or
+  domain semantics from a raster image.
+- Add two-shape native union/intersection/subtraction to verified transactions;
+  preserve both inputs. Correct the legacy profile's ShapeRange method error.
+
 ## 0.4.1+local2019 — portable Windows source distribution (2026-10-27)
 
 - Add project-relative Install/Start/Stop/Doctor/Config/Workspace/Demo command

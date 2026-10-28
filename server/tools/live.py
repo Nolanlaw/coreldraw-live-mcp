@@ -98,6 +98,21 @@ def attach_open_document(name_or_path: str) -> ToolResult:
         return _error(exc, "ATTACH_FAILED")
 
 
+def open_existing_document(path: str) -> ToolResult:
+    """Open and bind an existing absolute CDR path, or reuse its open document.
+
+    The file is not edited or saved by this call. For a protected source, save
+    the opened document to a new path before making changes. If opening times out,
+    inspect list_open_documents before trying again.
+    """
+    try:
+        session, opened_new = session_manager.open_file(path)
+        return ToolResult.ok('Opened or attached the existing CorelDRAW document',
+                             opened_new=opened_new, **session.public())
+    except Exception as exc:
+        return _error(exc, 'OPEN_DOCUMENT_FAILED')
+
+
 def create_new_document(width_mm: float, height_mm: float) -> ToolResult:
     """Explicitly create a blank CorelDRAW document and return its create_new session."""
     try:
@@ -359,10 +374,14 @@ def corel_capabilities(include_operation_schema: bool = False) -> ToolResult:
         operations_schema=BATCH.json_schema() if include_operation_schema else None,
         checkpoint="saved_clean_document_only; native 2019 SaveAsCopy is not association-safe",
         evidence_path=str(Path(__file__).resolve().parents[2] / "evidence"),
-        live_features=["bound_document_and_page", "typed_native_curves", "local_preservation",
+        live_features=["open_cdr_by_path", "bound_document_and_page", "typed_native_curves", "local_preservation",
+                       "bitmap_import_and_native_trace", "move_top_level_objects_between_layers",
+                       "character_format_checked_during_text_edit", "two_shape_boolean_preserving_inputs",
                        "request_deduplication", "durable_status", "batch_pause"],
         limits=["CorelDRAW 2019 connector outline edits are rejected before mutation; default bound connectors are supported",
                 "unknown native attributes are preserved by surgical edits but not fully serialized",
+                "native bitmap trace creates curves, not editable text or geological interpretation; verify against the source image",
+                "moving an object to another layer may change its visual stacking; inspect the preview",
                 "visual quality and fonts require task-specific preview review"])
 
 

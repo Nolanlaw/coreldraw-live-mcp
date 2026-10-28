@@ -13,6 +13,7 @@ import threading
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Literal, Optional
 
 from core.connection import get_connection
@@ -205,6 +206,42 @@ class SessionManager:
                 raise RuntimeError(f"Document lookup requires one exact match; found {len(matches)}")
             return self._metadata(*matches[0])
         return self._register(self._call(attach, timeout=300.0), mode)
+
+    def open_file(self, source_path):
+        """Open an existing CDR once, or attach the exact already-open document."""
+        source = Path(source_path)
+        if not source.is_absolute() or source.suffix.lower() != '.cdr' or not source.is_file():
+            raise ValueError('Source must be an existing absolute .cdr file')
+        target = os.path.normcase(os.path.abspath(str(source)))
+        self._ensure_connected()
+        conn = get_connection()
+
+        def open_or_attach():
+            matches = [(doc, ordinal) for ordinal, doc in enumerate(conn.app.Documents, 1)
+                       if _full_path(doc) == target]
+            if len(matches) > 1:
+                raise RuntimeError('More than one open document has this exact path')
+            if matches:
+                return self._metadata(*matches[0]), False
+            opened = conn.app.OpenDocument(str(source))
+            try:
+                if _full_path(opened) != target:
+                    raise RuntimeError('Opened document path differs from the requested file')
+                matches = [(doc, ordinal) for ordinal, doc in enumerate(conn.app.Documents, 1)
+                           if _same_native(doc, opened)]
+                if len(matches) != 1:
+                    raise RuntimeError('Opened document identity could not be verified')
+                return self._metadata(*matches[0]), True
+            except Exception as exc:
+                # A human could have edited the newly opened document while
+                # its inspection was running. Never discard a dirty document.
+                if not bool(_safe_attr(opened, 'Dirty', True)):
+                    opened.Close()
+                    raise
+                raise RuntimeError(f'OPEN_DOCUMENT_LEFT_OPEN: newly opened document is dirty; inspect it before closing: {exc}') from exc
+
+        metadata, opened_new = self._call(open_or_attach, timeout=300.0)
+        return self._register(metadata, 'edit_file'), opened_new
 
     def create_new(self, width_mm, height_mm):
         self._ensure_connected()

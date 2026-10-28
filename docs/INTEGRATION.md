@@ -30,7 +30,10 @@ users may inspect `scripts/configure_hosts.py`; its optional `--apply` uses
 compare-before-replace/readback and keeps prior files under the local output
 recovery directory. Do not overwrite a whole client profile with an example.
 Existing provider/model/credential configuration is retained. Read-only tools carry MCP read-only annotations; writes still use
-the client's normal permission and approval mechanism.
+the client's normal permission and approval mechanism. The client determines its
+effective sandbox and permissions: do not assume a read-only profile is enforced
+without checking that client's actual session. Loopback does not authenticate other
+local processes, so run the endpoint only on a trusted computer.
 
 Project configuration is loaded only in a trusted Codex project. For a CLI
 acceptance run that needs approval, use the supported `--approve-for-me` mode
@@ -42,7 +45,11 @@ configuration. No running user chat needs to be restarted for the test.
 
 ## Edit a complex document
 
-1. `list_open_documents`, then `attach_open_document` with its exact full path.
+1. For a CDR that is not open, use `open_existing_document` with its exact
+   absolute path; it reuses an already-open document without discarding unsaved
+   edits. For an open CDR use `list_open_documents` and `attach_open_document`.
+   Opening does not save or modify the source file. To keep a source untouched,
+   save the opened document to a new path before making edits.
 2. `inspect_objects` with `text_query` or stable `shape_ids`; use the returned
    revision. Detailed curve nodes are optional. Ordinary inspection gives a
    signature of all native curve elements, including control points/flags.
@@ -57,6 +64,31 @@ configuration. No running user chat needs to be restarted for the test.
    fails. Preview has an unchanged-state check.
 6. Save explicitly; then checkpoint/export as needed. Rebind after restart or
    reopen. StaticIDs are not permanent business IDs across reconstruction.
+
+### Bitmap references and existing layers
+
+Use `corel_capabilities(include_operation_schema=true)` to read the current typed
+operation schema. In `apply_operations`, `bitmap.import` takes an absolute local
+PNG/JPEG/BMP/TIFF path, page-relative `bounds`, an optional `name`, `layer` and
+`source_sha256`. The file is hashed before and after import; a supplied hash must
+match. `bitmap.trace` targets an existing top-level bitmap in a separate batch,
+keeps the original, and returns the generated IDs, curve count and node count.
+For example:
+
+```json
+{"op":"bitmap.trace","shape_id":"123","trace_type":"line_art","detail_percent":50,"name":"traced"}
+```
+
+Tracing produces native vector shapes, not recognized text or a geological
+interpretation. Inspect the output against the source. `shape.move_to_layer`
+targets a top-level object or a whole group and an existing editable layer; it
+does not extract nested objects. Moving layers can change visual stacking even
+when the objects' geometry is unchanged. Preview before saving.
+
+`shape.boolean` takes two top-level vector objects, `source_id`, `target_id` and
+`mode` (`union`, `intersect`, or `subtract`) in its own batch. It keeps both
+inputs and creates one native result; `subtract` removes the source's overlap
+from the target. Inspect the result before deciding whether to remove inputs.
 
 DSH's installed Node PTC runtime has a 120,000 ms default program deadline,
 separate from the MCP client's tool timeout. In `run_code`, set `timeoutMs` to
