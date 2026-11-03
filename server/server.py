@@ -26,7 +26,7 @@ def _register_tool(function):
     read_only = function.__name__ in {
         'corel_status', 'corel_capabilities', 'get_operation_status',
         'list_open_documents', 'attach_active_document', 'attach_open_document', 'get_execution_state',
-        'inspect_document', 'inspect_objects', 'view_document',
+        'inspect_document', 'inspect_objects', 'query_objects', 'view_document', 'preflight_document', 'plan_data_merge',
     }
     mcp.tool(annotations={'readOnlyHint':read_only,
         'destructiveHint':False if read_only or function.__name__ == 'open_existing_document' else True,
@@ -56,6 +56,8 @@ def setup_logging(is_stdio: bool = False):
 
 def register_tools():
     from tools import live
+    from tools.data_merge_live import plan_data_merge,merge_csv_records
+    from tools.geology import plan_geological_diagram
 
     if hasattr(mcp, 'custom_route'):
         from core.workspace import register_workspace
@@ -80,6 +82,11 @@ def register_tools():
         live.create_new_document,
         live.inspect_document,
         live.inspect_objects,
+        live.query_objects,
+        live.preflight_document,
+        live.analyze_reference_image,
+        plan_geological_diagram,
+        live.apply_operation_file,
         live.apply_operations,
         live.render_preview,
         live.view_document,
@@ -91,6 +98,9 @@ def register_tools():
         live.bind_document_page,
         live.export_document,
         live.detach_document,
+        live.close_bound_document,
+        plan_data_merge,
+        merge_csv_records,
     ]
     for tool in compact_tools:
         _register_tool(tool)

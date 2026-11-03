@@ -66,8 +66,17 @@ class ServerRegistrationTests(unittest.TestCase):
             module = self.load_server("coreldraw_mcp_server_fake")
             module.register_tools()
             self.assertEqual(module.mcp.name, "coreldraw-live")
-            self.assertEqual(len(module.mcp.registered), 26)
+            self.assertEqual(len(module.mcp.registered), 34)
+            names={function.__name__ for function in module.mcp.registered}
+            self.assertIn('analyze_reference_image',names)
+            self.assertIn('apply_operation_file',names)
+            self.assertIn('preflight_document',names)
+            self.assertIn('query_objects',names)
+            self.assertIn('plan_geological_diagram',names)
+            self.assertIn('plan_data_merge',names)
+            self.assertIn('merge_csv_records',names)
             self.assertIn('open_existing_document', {tool.__name__ for tool in module.mcp.registered})
+            self.assertIn('close_bound_document', {tool.__name__ for tool in module.mcp.registered})
         finally:
             for name, previous in previous_modules.items():
                 if previous is None:

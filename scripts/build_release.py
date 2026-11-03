@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
+import io
 import json
 import os
 import re
@@ -20,12 +22,27 @@ PUBLIC_FILES = ('.gitignore', 'README.zh-CN.md', 'CONTRIBUTING.md', 'SECURITY.md
                 '.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug_report.md',
                 '.github/pull_request_template.md', 'examples/section-preview.svg', 'examples/README.md')
 SERVER_FILES = ("server/server.py", "server/__init__.py")
+THIRD_PARTY_LICENSES = ("licenses/striprtf-LICENSE.txt",
+                        "server/core/vendor/mplstereonet-LICENSE.txt",
+                        "server/core/geology/pyrolite-LICENSE.txt")
+# Synthetic native test samples only. Never include arbitrary CDRs from output/.
+REVIEWED_FIXTURES = (
+    'tests/fixtures/mesh/baseline.bin', 'tests/fixtures/mesh/baseline.cdr',
+    'tests/fixtures/mesh/boundary-isolated-after.cdr',
+    'tests/fixtures/mesh/boundary-isolated-before.cdr',
+    'tests/fixtures/mesh/indexed-closed-curve.bin',
+    'tests/fixtures/mesh/isolated-native-mesh.cdr',
+    'tests/fixtures/mesh/node-alpha.bin', 'tests/fixtures/mesh/node-color.bin',
+    'tests/fixtures/mesh/node-moved.bin',
+    'tests/fixtures/typography/native-v21-bullet.rtf',
+    'tests/fixtures/typography/native-v21-drop-cap.rtf',
+)
 SCRIPTS = ("build_release.py", "configure_project.py", "acceptance_native.py",
            "acceptance_matrix.py", "draw_section_demo.py", "run_shared.py",
            "configure_hosts.py", "service_state.py", "manage.py")
 SCRIPTS += ('build_ui.mjs', 'verify_release_runtime.py')
 DOCS = ("ECOSYSTEM_REVIEW.md", "RELEASE_VALIDATION.md", "INTEGRATION.md", 'WORKSPACE.md',
-        'TROUBLESHOOTING.md', 'PUBLISHING.md')
+        'TROUBLESHOOTING.md', 'PUBLISHING.md', 'GEOLOGY.md')
 INTEGRATIONS = ("codex.toml", "dsh.patch.yml")
 UI_FILES = ('studio.html', 'studio.css', 'studio.js', 'replay.html', 'replay.js',
             'package.json', 'package-lock.json', 'THIRD-PARTY.txt',
@@ -49,10 +66,55 @@ def validate_bytes(name, data, root):
         raise ValueError(f"Potential credential in {name}")
 
 
+def validate_fixture_bytes(name, data, root):
+    markers = {str(Path(root).resolve()), str(Path.home()), str(Path.home().name)}
+    for marker in markers:
+        if len(marker) > 3:
+            for encoding in ('utf-8', 'utf-16le'):
+                if marker.encode(encoding).lower() in data.lower():
+                    raise ValueError(f"Private local marker in test fixture: {name}")
+    if re.search(rb'(?:sk-[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,})', data):
+        raise ValueError(f"Potential credential in test fixture: {name}")
+
+
+def release_fixture(name, data, root):
+    if not name.endswith('.cdr'):
+        validate_fixture_bytes(name, data, root)
+        return data
+    # Corel includes the host author's name in otherwise synthetic CDR fixtures.
+    # Preserve every native member while removing those two metadata fields.
+    target = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(target, 'w') as output:
+        if source.testzip() is not None or source.comment:
+            raise ValueError(f"Invalid or commented fixture archive: {name}")
+        metadata = source.read('META-INF/metadata.xml')
+        creator = re.search(rb'<dc:creator>.*?</dc:creator>', metadata, re.S)
+        last = re.search(rb'<crl:LastAuthor>(.*?)</crl:LastAuthor>', metadata, re.S)
+        if creator is None or last is None:
+            raise ValueError(f"Missing fixture identity metadata: {name}")
+        authors = re.findall(rb'<rdf:li>([^<]+)</rdf:li>', creator.group()) + [last.group(1)]
+        if len(source.namelist()) != len(set(source.namelist())):
+            raise ValueError(f"Duplicate fixture archive member: {name}")
+        for member in source.infolist():
+            payload = source.read(member)
+            if member.filename == 'META-INF/metadata.xml':
+                payload = re.sub(rb'(<dc:creator>).*?(</dc:creator>)',
+                                 rb'\1<rdf:Seq />\2', payload, count=1, flags=re.S)
+                payload = re.sub(rb'(<crl:LastAuthor>).*?(</crl:LastAuthor>)',
+                                 rb'\1\2', payload, count=1, flags=re.S)
+            for author in authors:
+                if len(author) >= 4 and author in payload:
+                    raise ValueError(f"Fixture author remains in {name}: {member.filename}")
+            validate_fixture_bytes(f'{name}:{member.filename}', payload, root)
+            output.writestr(copy.copy(member), payload)
+    return target.getvalue()
+
+
 def collect_files(root):
     root = Path(root).resolve()
-    mapping = {name: root / name for name in ROOT_FILES + SERVER_FILES}
+    mapping = {name: root / name for name in ROOT_FILES + SERVER_FILES + THIRD_PARTY_LICENSES}
     mapping.update({name: root / name for name in PUBLIC_FILES})
+    mapping.update({name: root / name for name in REVIEWED_FIXTURES})
     mapping["README.md"] = root / "docs" / "RELEASE_README.md"
     if not mapping["README.md"].is_file():
         mapping["README.md"] = root / "README.md"
@@ -82,7 +144,10 @@ def collect_files(root):
         if path.is_symlink() or not path.resolve().is_relative_to(root):
             raise ValueError(f"Release source escapes project: {name}")
         data = path.read_bytes()
-        validate_bytes(name, data, root)
+        if name in REVIEWED_FIXTURES:
+            data = release_fixture(name, data, root)
+        else:
+            validate_bytes(name, data, root)
         result[name] = data
     return result
 

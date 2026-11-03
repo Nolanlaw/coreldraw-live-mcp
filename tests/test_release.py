@@ -23,7 +23,7 @@ configure = load_script("configure_project")
 
 
 def fixture_tree(root):
-    for name in release.ROOT_FILES + release.SERVER_FILES + release.PUBLIC_FILES:
+    for name in release.ROOT_FILES + release.SERVER_FILES + release.PUBLIC_FILES + release.THIRD_PARTY_LICENSES:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('[project]\nversion="0.0.0"\n' if name == "pyproject.toml" else "public source\n", encoding="utf-8")
@@ -46,6 +46,17 @@ def fixture_tree(root):
         path.write_text('public browser asset\n', encoding='utf-8')
     (root / 'server' / 'ui' / 'licenses').mkdir()
     (root / 'server' / 'ui' / 'licenses' / 'example-LICENSE').write_text('MIT\n', encoding='utf-8')
+    for name in release.REVIEWED_FIXTURES:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.suffix == '.cdr':
+            with zipfile.ZipFile(path, 'w') as sample:
+                sample.writestr('META-INF/metadata.xml',
+                    '<dc:creator><rdf:Seq><rdf:li>Sample Creator</rdf:li></rdf:Seq></dc:creator>'
+                    '<crl:LastAuthor>Sample Creator</crl:LastAuthor>')
+                sample.writestr('content/data.dat', b'\x00synthetic native data')
+        else:
+            path.write_bytes(b'\x00synthetic fixture')
 
 
 def test_release_allowlist_excludes_private_work_and_verifies_restored_bytes(tmp_path):
@@ -63,6 +74,8 @@ def test_release_allowlist_excludes_private_work_and_verifies_restored_bytes(tmp
         prefix = Path(bundle.namelist()[0]).parts[0]
         assert prefix + '/server/ui/replay.js' in bundle.namelist()
         assert prefix + '/server/ui/licenses/example-LICENSE' in bundle.namelist()
+        for license_path in release.THIRD_PARTY_LICENSES:
+            assert prefix + '/' + license_path in bundle.namelist()
         assert prefix + '/Install.cmd' in bundle.namelist()
         assert prefix + '/.github/workflows/ci.yml' in bundle.namelist()
         assert archive.with_suffix(archive.suffix + '.sha256').is_file()
@@ -78,6 +91,18 @@ def test_release_never_overwrites_an_existing_delivery(tmp_path):
     with pytest.raises(FileExistsError):
         release.build_release(root, tmp_path / "dist")
     assert archive.read_bytes() == original
+
+
+def test_release_keeps_only_reviewed_binary_fixtures_and_strips_author(tmp_path):
+    root = tmp_path / 'source'
+    fixture_tree(root)
+    (root / 'tests/fixtures/mesh/unreviewed.cdr').write_bytes(b'private')
+    files = release.collect_files(root)
+    assert 'tests/fixtures/mesh/unreviewed.cdr' not in files
+    assert set(release.REVIEWED_FIXTURES) <= files.keys()
+    with zipfile.ZipFile(__import__('io').BytesIO(files['tests/fixtures/mesh/baseline.cdr'])) as cdr:
+        assert b'Sample Creator' not in cdr.read('META-INF/metadata.xml')
+        assert cdr.read('content/data.dat') == b'\x00synthetic native data'
 
 
 def test_release_preserves_an_existing_checksum_and_removes_only_its_new_archive(tmp_path):

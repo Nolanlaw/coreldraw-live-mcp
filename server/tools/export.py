@@ -1,8 +1,9 @@
 # Modified for the CorelDRAW 2019 local fork; see CHANGELOG.md.
 import os
+import math
 from pathlib import Path
 
-from core.connection import get_connection
+from core.connection import get_connection,operation_timeout
 from core.coordinates import PageGeometry
 from core.models import ToolResult
 
@@ -102,9 +103,117 @@ def _page_export_area(app, doc):
         return None
 
 
+_PDF_STATE_FIELDS=(
+    'pdfVersion','PublishRange','PageRange','ColorMode','IncludeBleed','Bleed','CropMarks',
+    'TextAsCurves','EmbedFonts','UseColorProfile','ColorProfile','Overprints','ConvertSpotColors',
+    'ComplexFillsAsBitmaps','SubsetFonts','SubsetPct','BitmapCompression','JPEGQualityFactor',
+    'CompressText','Encoding','FountainSteps','Linearize','DownsampleColor','DownsampleGray',
+    'DownsampleMono','ColorResolution','GrayResolution','MonoResolution','EmbedBaseFonts',
+    'TrueTypeToType1','Hyperlinks','Bookmarks','Halftones','SpotColors','EPSAs','Startup',
+    'ProtectedTextAsCurves','OutputSpotColorsAs','OverprintBlackLimit')
+
+
+def _pdf_equal(actual,wanted):
+    if isinstance(wanted,bool):return bool(actual)==wanted
+    if isinstance(wanted,(int,float)):
+        return isinstance(actual,(int,float)) and abs(float(actual)-float(wanted))<0.00001
+    return actual==wanted
+
+
+def export_pdf_document(doc,path,*,bleed_mm=0.0,crop_marks=False,multi_page=False,
+                        pdfx_version='',color_profile='',color_mode='native',
+                        text_as_curves=False,embed_fonts=True,complex_fills_as_bitmaps=None):
+    """Publish one explicitly bound document; verify options and restore settings.
+
+    Corel v21 Bleed uses tenth-micron units (0.0001 mm), independent of
+    Document.Unit. This conversion is checked against native PDF BleedBox.
+    ColorProfile is an enum selecting a document/printer profile, not an ICC name.
+    The receipt proves native settings readback; independent PDF/X preflight is
+    still required for a production certification claim.
+    """
+    if not isinstance(bleed_mm,(float,int)) or isinstance(bleed_mm,bool) or not math.isfinite(bleed_mm) or bleed_mm<0:
+        raise ValueError('bleed_mm must be finite and nonnegative')
+    versions={'PDFX1a':4,'PDFX3':5,'PDFX4':10}
+    if pdfx_version and pdfx_version not in versions:raise ValueError('Unsupported PDF/X version')
+    modes={'rgb':0,'cmyk':1,'grayscale':2,'native':3}
+    if color_mode not in modes:raise ValueError('Unsupported PDF color mode')
+    profiles={'':None,'composite':0,'separation':1}
+    if color_profile not in profiles:
+        raise ValueError('Named ICC profile was not applied: v21 PDFSettings.ColorProfile accepts composite/separation, not an ICC name. Configure and verify the document profile separately.')
+    wanted={'PublishRange':0 if multi_page else 1,'PageRange':'' if multi_page else str(doc.ActivePage.Index),
+        'ColorMode':modes[color_mode],'IncludeBleed':bleed_mm>0,'Bleed':float(bleed_mm)*10000,
+        'CropMarks':bool(crop_marks),'TextAsCurves':bool(text_as_curves),'EmbedFonts':bool(embed_fonts)}
+    if pdfx_version:wanted={'pdfVersion':versions[pdfx_version],**wanted}
+    if complex_fills_as_bitmaps is not None:
+        if not isinstance(complex_fills_as_bitmaps,bool):raise ValueError('complex_fills_as_bitmaps must be boolean or omitted')
+        wanted['ComplexFillsAsBitmaps']=complex_fills_as_bitmaps
+    if color_profile:wanted.update(UseColorProfile=True,ColorProfile=profiles[color_profile])
+    settings=doc.PDFSettings
+    # Use the installed type library to retain all writable PDF preferences,
+    # including metadata and passwords. Values stay in this local call only;
+    # receipts and errors never include this private snapshot.
+    mapped=set(getattr(settings,'_prop_map_get_',{})) & set(getattr(settings,'_prop_map_put_',{}))
+    fields=tuple(dict.fromkeys((*_PDF_STATE_FIELDS,*sorted(mapped))))
+    before={}
+    for key in fields:
+        try:before[key]=getattr(settings,key)
+        except AttributeError:
+            if key in wanted or key=='pdfVersion' or key in mapped:raise
+    if before.get('pdfVersion')==0 and hasattr(settings,'_oleobj_') and not mapped:
+        raise RuntimeError('PDF_SETTINGS_SNAPSHOT_FAILED: legacy version zero requires a complete native property map')
+    result=None;failure=None
+    try:
+        for key,value in wanted.items():
+            if not _pdf_equal(getattr(settings,key),value):
+                try:setattr(settings,key,value)
+                except Exception as exc:raise RuntimeError(f'PDF_SETTING_UNSUPPORTED: {key}={value!r}: {exc}') from exc
+        applied={key:getattr(settings,key) for key in wanted}
+        mismatched={key:{'requested':wanted[key],'actual':applied[key]} for key in wanted if not _pdf_equal(applied[key],wanted[key])}
+        if mismatched:raise RuntimeError(f'PDF_SETTINGS_READBACK_FAILED: {mismatched}')
+        doc.PublishToPDF(str(path))
+        result={'path':str(path),'file_size':_verify_exported(path),'applied_settings':applied,
+            'bleed_mm':float(bleed_mm),'pdfx_version':pdfx_version,
+            'color_profile_selector':color_profile or 'inherited_from_document',
+            'effective_profile_settings':{key:getattr(settings,key) for key in ('UseColorProfile','ColorProfile')},
+            'text_as_curves':bool(text_as_curves),
+            'certification':'NATIVE_SETTINGS_READBACK_ONLY; independent PDF/X preflight required'}
+    except BaseException as exc:failure=exc
+    restore_errors=[]
+    reset_legacy=before.get('pdfVersion')==0 and not _pdf_equal(settings.pdfVersion,0)
+    if reset_legacy:
+        # v21 exposes zero for an uninitialised/default compatibility state, but
+        # its version setter coerces zero to one. Native Reset restores zero;
+        # every captured writable preference is then restored and checked.
+        try:settings.Reset()
+        except Exception as exc:restore_errors.append(f'legacy Reset: {type(exc).__name__}')
+    # Restore version first because it can constrain or reset other options.
+    for key,value in before.items():
+        try:
+            if not _pdf_equal(getattr(settings,key),value):setattr(settings,key,value)
+        except Exception as exc:restore_errors.append(f'{key}: restore setter failed ({type(exc).__name__})')
+    # Restoring another option can switch Corel's compatibility selector. Reapply
+    # the original version last, then verify every captured field again. This
+    # handles the host coupling without silently accepting an altered setting.
+    if 'pdfVersion' in before:
+        try:
+            if not _pdf_equal(settings.pdfVersion,before['pdfVersion']):settings.pdfVersion=before['pdfVersion']
+        except Exception as exc:restore_errors.append(f'pdfVersion final restore: {type(exc).__name__}')
+    for key,value in before.items():
+        try:
+            actual=getattr(settings,key)
+            if not _pdf_equal(actual,value):restore_errors.append(f'{key}: restore readback mismatch')
+        except Exception as exc:restore_errors.append(f'{key}: restore readback failed ({type(exc).__name__})')
+    if restore_errors:raise RuntimeError(f'{failure or "PDF was written"}; PDF_SETTINGS_RESTORE_FAILED: {restore_errors}') from failure
+    if failure:raise failure
+    result['settings_restored']=True
+    result['settings_restored_property_count']=len(before)
+    result['settings_restore_method']='native_reset_and_full_property_restore' if reset_legacy else 'property_restore'
+    return result
+
+
 def export_pdf(
     path: str,
-    color_profile: str = "ISO_Coated_v2",
+    color_profile: str = "",
     bleed: float = 3.0,
     crop_marks: bool = True,
     multi_page: bool = False,
@@ -121,51 +230,12 @@ def export_pdf(
         if not doc:
             raise RuntimeError("No document is open in CorelDRAW")
         shapes_count = _prepare_current_page_export(doc)
-        try:
-            doc.PDFSettings.ColorMode = 1  # cdrPDFCMYK
-            doc.PDFSettings.BleedingLimit = bleed
-            doc.PDFSettings.PrintCropMarks = crop_marks
-            doc.PDFSettings.MultiPage = multi_page
-            doc.PDFSettings.PublishRange = _CDR_ALL_PAGES if multi_page else _PDF_CURRENT_PAGE
-            doc.PDFSettings.PageRange = "" if multi_page else str(doc.ActivePage.Index)
-            doc.PDFSettings.TextAsCurves = True
-            # PDF/X support
-            if pdfx_version:
-                try:
-                    doc.PDFSettings.OutputAsPDFX = True
-                except Exception:
-                    pass
-                try:
-                    doc.PDFSettings.PDFXVersion = pdfx_version
-                except Exception:
-                    try:
-                        pdfx_map = {"PDFX1a": 0, "PDFX3": 1, "PDFX4": 2}
-                        doc.PDFSettings.PDFXVersion = pdfx_map.get(pdfx_version, 0)
-                    except Exception:
-                        pass
-        except Exception:
-            pass
-        # Try known ICC profile property names across CorelDRAW versions.
-        if color_profile:
-            for attr in ("ColorProfileName", "ColorProfile", "OutputColorProfile", "ICCProfileName"):
-                try:
-                    setattr(doc.PDFSettings, attr, color_profile)
-                    break
-                except Exception:
-                    continue
-        doc.PublishToPDF(output_path)
-        file_size = _verify_exported(output_path)
-        return {
-            "path": output_path,
-            "color_profile": color_profile,
-            "bleed": bleed,
-            "crop_marks": crop_marks,
-            "pdfx_version": pdfx_version,
-            "shapes_count": shapes_count,
-            "file_size": file_size,
-        }
+        result=export_pdf_document(doc,output_path,bleed_mm=bleed,crop_marks=crop_marks,
+            multi_page=multi_page,pdfx_version=pdfx_version,color_profile=color_profile)
+        result['shapes_count']=shapes_count
+        return result
 
-    result = conn.safe_call(_export, timeout=300.0)
+    result = conn.safe_call(_export, timeout=operation_timeout())
     if result["success"]:
         return ToolResult.ok(f"PDF exported: {path}", **result["result"])
     return ToolResult.fail(result.get("error", "PDF export failed"))
@@ -214,7 +284,7 @@ def export_dxf(path: str, version: str = "R14", layer_filter: str = "", export_h
             "file_size": file_size,
         }
 
-    result = conn.safe_call(_export, timeout=300.0)
+    result = conn.safe_call(_export, timeout=operation_timeout())
     if result["success"]:
         return ToolResult.ok(f"DXF exported: {path} (v{version})", **result["result"])
     return ToolResult.fail(result.get("error", "DXF export failed"))
@@ -236,7 +306,7 @@ def export_ai(path: str) -> ToolResult:
         file_size = _verify_exported(output_path)
         return {"path": output_path, "format": "ai", "shapes_count": shapes_count, "file_size": file_size}
 
-    result = conn.safe_call(_export, timeout=300.0)
+    result = conn.safe_call(_export, timeout=operation_timeout())
     if result["success"]:
         return ToolResult.ok(f"AI exported: {path}", **result["result"])
     return ToolResult.fail(result.get("error", "AI export failed"))
@@ -264,7 +334,7 @@ def export_svg(path: str) -> ToolResult:
         return {"path": output_path, "format": "svg", "shapes_count": shapes_count,
                 "file_size": file_size, **compatibility}
 
-    result = conn.safe_call(_export, timeout=300.0)
+    result = conn.safe_call(_export, timeout=operation_timeout())
     if result["success"]:
         return ToolResult.ok(f"SVG exported: {path}", **result["result"])
     return ToolResult.fail(result.get("error", "SVG export failed"))
@@ -335,7 +405,7 @@ def export_png(path: str, dpi: int = 300, width: int = 0, background_transparent
             "file_size": file_size,
         }
 
-    result = conn.safe_call(_export, timeout=300.0)
+    result = conn.safe_call(_export, timeout=operation_timeout())
     if result["success"]:
         return ToolResult.ok(f"PNG exported: {path}", **result["result"])
     return ToolResult.fail(result.get("error", "PNG export failed"))
@@ -407,7 +477,7 @@ def export_jpeg(path: str, quality: int = 85, dpi: int = 300) -> ToolResult:
             "file_size": file_size,
         }
 
-    result = conn.safe_call(_export, timeout=300.0)
+    result = conn.safe_call(_export, timeout=operation_timeout())
     if result["success"]:
         return ToolResult.ok(f"JPEG exported: {path}", **result["result"])
     return ToolResult.fail(result.get("error", "JPEG export failed"))
@@ -477,6 +547,10 @@ def export_preview_png(path: str, width: int = 800, width_px: int = 0, region_mm
             pass
 
         if not exported:
+            from core.blank_preview import render_empty_page
+            blank=render_empty_page(doc,lambda:export_preview_png(
+                output_path,width_px=width,region_mm=region_mm))
+            if blank is not None:return blank
             if region_mm is not None:
                 raise RuntimeError('Native region preview failed; refusing a full-page substitute')
             doc.Export(output_path, _CDR_PNG, _CDR_CURRENT_PAGE, None, None)
@@ -493,7 +567,7 @@ def export_preview_png(path: str, width: int = 800, width_px: int = 0, region_mm
             "file_size": file_size,
         }
 
-    result = conn.safe_call(_export, timeout=300.0)
+    result = conn.safe_call(_export, timeout=operation_timeout())
     if result["success"]:
         return ToolResult.ok(f"Preview exported: {path}", **result["result"])
     return ToolResult.fail(result.get("error", "Preview export failed"))
@@ -592,7 +666,7 @@ def batch_export(pages: str, format: str, output_dir: str) -> ToolResult:
 
         return {"format": format, "total": len(results), "results": results}
 
-    result = conn.safe_call(_batch, timeout=300.0)
+    result = conn.safe_call(_batch, timeout=operation_timeout())
     if result["success"]:
         r = result["result"]
         succeeded = sum(1 for x in r["results"] if x["status"] == "success")

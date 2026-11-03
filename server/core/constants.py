@@ -7,6 +7,10 @@ REFERENCE = {
     "cdrMillimeter": 3, "cdrBottomLeft": 5, "cdrTextShape": 6,
     "cdrRectangleShape": 1, "cdrEllipseShape": 2, "cdrCurveShape": 3,
     "cdrPolygonShape": 4, "cdrBitmapShape": 5, "cdrGroupShape": 7,
+    "cdrContourGroupShape":13,
+    "cdrBlendGroupShape":10,"cdrExtrudeGroupShape":11,"cdrBevelGroupShape":15,
+    "cdrDropShadowGroupShape":16,"cdrArtisticMediaGroupShape":18,"cdrMeshFillShape":20,
+    "cdrLinearDimensionShape":14,
     "cdrConnectorShape": 19, "cdrRGBColorImage": 4, "cdrPNG": 802,
     "cdrSVG": 1345, "cdrCurrentPage": 1, "cdrNoFill": 0, "cdrUniformFill": 1,
     "cdrBMP": 769, "cdrJPEG": 774, "cdrTIFF": 772, "cdrColorMixed": 99, "cdrCustom": 0,
@@ -48,6 +52,11 @@ def shape_type(value):
         ("cdrCurveShape", "curve"), ("cdrPolygonShape", "polygon"),
         ("cdrBitmapShape", "bitmap"), ("cdrTextShape", "text"),
         ("cdrGroupShape", "group"), ("cdrConnectorShape", "connector"),
+        ("cdrContourGroupShape","contour_group"),
+        ("cdrBlendGroupShape","blend_group"),("cdrExtrudeGroupShape","extrude_group"),
+        ("cdrBevelGroupShape","bevel_group"),("cdrDropShadowGroupShape","shadow_group"),
+        ("cdrArtisticMediaGroupShape","artistic_media_group"),("cdrMeshFillShape","mesh_fill"),
+        ("cdrLinearDimensionShape","dimension"),
     ):
         if value == cdr(key):
             return label

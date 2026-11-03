@@ -1,0 +1,1609 @@
+{
+  "source": "layout-snapshot-v2-74109d27.json",
+  "before": {
+    "unit": 1,
+    "reference_point": 3,
+    "origin": [
+      -2.3633346456692914,
+      -1.7733346456692913
+    ],
+    "rulers": {
+      "horizontal": 3,
+      "vertical": 3
+    },
+    "pages": [
+      {
+        "canvas": {
+          "width": 110,
+          "height": 80,
+          "unit": "mm",
+          "coordinate_space": "page_top_left",
+          "x_axis": "right",
+          "y_axis": "down",
+          "bounds_include_outline": false,
+          "native_page_left": 0,
+          "native_page_top": 3.1496062992125986,
+          "native_units_to_mm": 25.4
+        },
+        "layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": false,
+            "special": true
+          },
+          {
+            "name": "图层 1",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": false,
+            "special": false
+          }
+        ],
+        "shapes": [
+          {
+            "shape_id": "9",
+            "name": "local-only",
+            "type": "rectangle",
+            "native_type": 1,
+            "page": 1,
+            "layer": "图层 1",
+            "parent_path": [],
+            "bounds": {
+              "x": 10,
+              "y": 10,
+              "width": 20,
+              "height": 20
+            },
+            "locked": false,
+            "rotation_degrees": 0,
+            "fill": {
+              "type": 0,
+              "color": {
+                "Type": 0,
+                "Name": "unnamed color"
+              }
+            },
+            "outline": {
+              "type": 1,
+              "width_mm": 0.2,
+              "color": {
+                "Type": 2,
+                "Name": "黑",
+                "CMYKCyan": 0,
+                "CMYKMagenta": 0,
+                "CMYKYellow": 0,
+                "CMYKBlack": 100
+              }
+            },
+            "native_styles": {
+              "fill": {
+                "primaryColor": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000"
+              },
+              "outline": {
+                "type": "0",
+                "overprint": "0",
+                "behindFill": "0",
+                "scaleWithObject": "0",
+                "overlapArrow": "0",
+                "shareArrow": "0",
+                "miterLimit": "5",
+                "endCaps": "0",
+                "joinType": "0",
+                "width": "2000",
+                "aspect": "100",
+                "angle": "0",
+                "matrix": "1,0,0,0,1,0",
+                "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "justification": "0",
+                "screenSpec": "0,0,45000000,60,0",
+                "dashDotSpec": "0",
+                "leftArrow": "|0",
+                "rightArrow": "|0",
+                "wideline": "00000000",
+                "widelineWidth": "762",
+                "dotLength": "0",
+                "leftArrowAttributes": "0|0|0|0|0|0|0",
+                "rightArrowAttributes": "0|0|0|0|0|0|0",
+                "dashAdjust": "0"
+              }
+            },
+            "display_curve": {
+              "format": "corel_curve_elements_mm_v1",
+              "elements": 5,
+              "sha256": "b15fb4202da365bc760ca7c988c4426afc07f1aa387f55721c348da0681c8d1a"
+            }
+          },
+          {
+            "shape_id": "10",
+            "name": "shared-banner",
+            "type": "rectangle",
+            "native_type": 1,
+            "page": 1,
+            "layer": "Shared header",
+            "parent_path": [],
+            "bounds": {
+              "x": 10,
+              "y": 5,
+              "width": 85,
+              "height": 10
+            },
+            "locked": false,
+            "rotation_degrees": 0,
+            "fill": {
+              "type": 1,
+              "color": {
+                "Type": 5,
+                "Name": "unnamed color",
+                "RGBRed": 40,
+                "RGBGreen": 100,
+                "RGBBlue": 140
+              }
+            },
+            "outline": {
+              "type": 1,
+              "width_mm": 0.2,
+              "color": {
+                "Type": 2,
+                "Name": "黑",
+                "CMYKCyan": 0,
+                "CMYKMagenta": 0,
+                "CMYKYellow": 0,
+                "CMYKBlack": 100
+              }
+            },
+            "native_styles": {
+              "fill": {
+                "overprint": "0",
+                "type": "1",
+                "primaryColor": "RGB255,USER,40,100,140,100,00000000-0000-0000-0000-000000000000",
+                "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000",
+                "screenSpec": "0,0,45000000,60,0"
+              },
+              "outline": {
+                "type": "0",
+                "overprint": "0",
+                "behindFill": "0",
+                "scaleWithObject": "0",
+                "overlapArrow": "0",
+                "shareArrow": "0",
+                "miterLimit": "5",
+                "endCaps": "0",
+                "joinType": "0",
+                "width": "2000",
+                "aspect": "100",
+                "angle": "0",
+                "matrix": "1,0,0,0,1,0",
+                "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "justification": "0",
+                "screenSpec": "0,0,45000000,60,0",
+                "dashDotSpec": "0",
+                "leftArrow": "|0",
+                "rightArrow": "|0",
+                "wideline": "00000000",
+                "widelineWidth": "762",
+                "dotLength": "0",
+                "leftArrowAttributes": "0|0|0|0|0|0|0",
+                "rightArrowAttributes": "0|0|0|0|0|0|0",
+                "dashAdjust": "0"
+              }
+            },
+            "display_curve": [
+              {
+                "closed": true,
+                "nodes": [
+                  [
+                    10,
+                    5
+                  ],
+                  [
+                    95,
+                    5
+                  ],
+                  [
+                    95,
+                    15
+                  ],
+                  [
+                    10,
+                    15
+                  ]
+                ],
+                "node_info": [
+                  {
+                    "index": 1,
+                    "type": 0
+                  },
+                  {
+                    "index": 2,
+                    "type": 0
+                  },
+                  {
+                    "index": 3,
+                    "type": 0
+                  },
+                  {
+                    "index": 4,
+                    "type": 0
+                  }
+                ],
+                "segments": [
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "color_context": {
+          "document": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "defaults": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "conversion": {
+            "ColorEngine": 1,
+            "SpotColorDefinition": 3,
+            "PreservePureBlack": false,
+            "MapGrayToCMYKBlack": true
+          }
+        },
+        "background": {
+          "mode": 1,
+          "color": "RGB255,USER,232,243,235,100,00000000-0000-0000-0000-000000000000",
+          "print_export": true
+        },
+        "master_layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "桌面",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "Shared header",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": true,
+            "special": false
+          },
+          {
+            "name": "文档网格",
+            "visible": false,
+            "editable": false,
+            "printable": false,
+            "master": true,
+            "special": true
+          }
+        ],
+        "master_projection_offset_mm": [
+          0,
+          0
+        ],
+        "master_shape_ids": [
+          "10"
+        ]
+      },
+      {
+        "canvas": {
+          "width": 120,
+          "height": 90,
+          "unit": "mm",
+          "coordinate_space": "page_top_left",
+          "x_axis": "right",
+          "y_axis": "down",
+          "bounds_include_outline": false,
+          "native_page_left": 0,
+          "native_page_top": 3.543307086614173,
+          "native_units_to_mm": 25.4
+        },
+        "layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": false,
+            "special": true
+          },
+          {
+            "name": "图层 1",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": false,
+            "special": false
+          }
+        ],
+        "shapes": [
+          {
+            "shape_id": "10",
+            "name": "shared-banner",
+            "type": "rectangle",
+            "native_type": 1,
+            "page": 2,
+            "layer": "Shared header",
+            "parent_path": [],
+            "bounds": {
+              "x": 14.9954,
+              "y": 10.0046,
+              "width": 85,
+              "height": 10
+            },
+            "locked": false,
+            "rotation_degrees": 0,
+            "fill": {
+              "type": 1,
+              "color": {
+                "Type": 5,
+                "Name": "unnamed color",
+                "RGBRed": 40,
+                "RGBGreen": 100,
+                "RGBBlue": 140
+              }
+            },
+            "outline": {
+              "type": 1,
+              "width_mm": 0.2,
+              "color": {
+                "Type": 2,
+                "Name": "黑",
+                "CMYKCyan": 0,
+                "CMYKMagenta": 0,
+                "CMYKYellow": 0,
+                "CMYKBlack": 100
+              }
+            },
+            "native_styles": {
+              "fill": {
+                "overprint": "0",
+                "type": "1",
+                "primaryColor": "RGB255,USER,40,100,140,100,00000000-0000-0000-0000-000000000000",
+                "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000",
+                "screenSpec": "0,0,45000000,60,0"
+              },
+              "outline": {
+                "type": "0",
+                "overprint": "0",
+                "behindFill": "0",
+                "scaleWithObject": "0",
+                "overlapArrow": "0",
+                "shareArrow": "0",
+                "miterLimit": "5",
+                "endCaps": "0",
+                "joinType": "0",
+                "width": "2000",
+                "aspect": "100",
+                "angle": "0",
+                "matrix": "1,0,0,0,1,0",
+                "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "justification": "0",
+                "screenSpec": "0,0,45000000,60,0",
+                "dashDotSpec": "0",
+                "leftArrow": "|0",
+                "rightArrow": "|0",
+                "wideline": "00000000",
+                "widelineWidth": "762",
+                "dotLength": "0",
+                "leftArrowAttributes": "0|0|0|0|0|0|0",
+                "rightArrowAttributes": "0|0|0|0|0|0|0",
+                "dashAdjust": "0"
+              }
+            },
+            "display_curve": [
+              {
+                "closed": true,
+                "nodes": [
+                  [
+                    14.9954,
+                    10.0046
+                  ],
+                  [
+                    99.9954,
+                    10.0046
+                  ],
+                  [
+                    99.9954,
+                    20.0046
+                  ],
+                  [
+                    14.9954,
+                    20.0046
+                  ]
+                ],
+                "node_info": [
+                  {
+                    "index": 1,
+                    "type": 0
+                  },
+                  {
+                    "index": 2,
+                    "type": 0
+                  },
+                  {
+                    "index": 3,
+                    "type": 0
+                  },
+                  {
+                    "index": 4,
+                    "type": 0
+                  }
+                ],
+                "segments": [
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "color_context": {
+          "document": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "defaults": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "conversion": {
+            "ColorEngine": 1,
+            "SpotColorDefinition": 3,
+            "PreservePureBlack": false,
+            "MapGrayToCMYKBlack": true
+          }
+        },
+        "background": {
+          "mode": 1,
+          "color": "RGB255,USER,232,243,235,100,00000000-0000-0000-0000-000000000000",
+          "print_export": true
+        },
+        "master_layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "桌面",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "Shared header",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": true,
+            "special": false
+          },
+          {
+            "name": "文档网格",
+            "visible": false,
+            "editable": false,
+            "printable": false,
+            "master": true,
+            "special": true
+          }
+        ],
+        "master_projection_offset_mm": [
+          4.9954,
+          5.0046
+        ],
+        "master_shape_ids": [
+          "10"
+        ]
+      }
+    ],
+    "readback_contract_version": 2,
+    "master_page": {
+      "canvas": {
+        "width": 210,
+        "height": 297,
+        "unit": "mm",
+        "coordinate_space": "page_top_left",
+        "x_axis": "right",
+        "y_axis": "down",
+        "bounds_include_outline": false,
+        "native_page_left": 0,
+        "native_page_top": 3.1496062992125986,
+        "native_units_to_mm": 25.4
+      },
+      "layers": [
+        {
+          "name": "辅助线",
+          "visible": true,
+          "editable": true,
+          "printable": false,
+          "master": true,
+          "special": true
+        },
+        {
+          "name": "桌面",
+          "visible": true,
+          "editable": true,
+          "printable": false,
+          "master": true,
+          "special": true
+        },
+        {
+          "name": "Shared header",
+          "visible": true,
+          "editable": true,
+          "printable": true,
+          "master": true,
+          "special": false
+        },
+        {
+          "name": "文档网格",
+          "visible": false,
+          "editable": false,
+          "printable": false,
+          "master": true,
+          "special": true
+        }
+      ],
+      "shapes": [
+        {
+          "shape_id": "10",
+          "name": "shared-banner",
+          "type": "rectangle",
+          "native_type": 1,
+          "page": 0,
+          "layer": "Shared header",
+          "parent_path": [],
+          "bounds": {
+            "x": 10,
+            "y": 5,
+            "width": 85,
+            "height": 10
+          },
+          "locked": false,
+          "rotation_degrees": 0,
+          "fill": {
+            "type": 1,
+            "color": {
+              "Type": 5,
+              "Name": "unnamed color",
+              "RGBRed": 40,
+              "RGBGreen": 100,
+              "RGBBlue": 140
+            }
+          },
+          "outline": {
+            "type": 1,
+            "width_mm": 0.2,
+            "color": {
+              "Type": 2,
+              "Name": "黑",
+              "CMYKCyan": 0,
+              "CMYKMagenta": 0,
+              "CMYKYellow": 0,
+              "CMYKBlack": 100
+            }
+          },
+          "native_styles": {
+            "fill": {
+              "overprint": "0",
+              "type": "1",
+              "primaryColor": "RGB255,USER,40,100,140,100,00000000-0000-0000-0000-000000000000",
+              "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000",
+              "screenSpec": "0,0,45000000,60,0"
+            },
+            "outline": {
+              "type": "0",
+              "overprint": "0",
+              "behindFill": "0",
+              "scaleWithObject": "0",
+              "overlapArrow": "0",
+              "shareArrow": "0",
+              "miterLimit": "5",
+              "endCaps": "0",
+              "joinType": "0",
+              "width": "2000",
+              "aspect": "100",
+              "angle": "0",
+              "matrix": "1,0,0,0,1,0",
+              "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+              "justification": "0",
+              "screenSpec": "0,0,45000000,60,0",
+              "dashDotSpec": "0",
+              "leftArrow": "|0",
+              "rightArrow": "|0",
+              "wideline": "00000000",
+              "widelineWidth": "762",
+              "dotLength": "0",
+              "leftArrowAttributes": "0|0|0|0|0|0|0",
+              "rightArrowAttributes": "0|0|0|0|0|0|0",
+              "dashAdjust": "0"
+            }
+          },
+          "display_curve": [
+            {
+              "closed": true,
+              "nodes": [
+                [
+                  10,
+                  5
+                ],
+                [
+                  95,
+                  5
+                ],
+                [
+                  95,
+                  15
+                ],
+                [
+                  10,
+                  15
+                ]
+              ],
+              "node_info": [
+                {
+                  "index": 1,
+                  "type": 0
+                },
+                {
+                  "index": 2,
+                  "type": 0
+                },
+                {
+                  "index": 3,
+                  "type": 0
+                },
+                {
+                  "index": 4,
+                  "type": 0
+                }
+              ],
+              "segments": [
+                {
+                  "type": 0
+                },
+                {
+                  "type": 0
+                },
+                {
+                  "type": 0
+                },
+                {
+                  "type": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "coordinate_page_index": 1
+    },
+    "symbol_library": []
+  },
+  "after": {
+    "unit": 1,
+    "reference_point": 3,
+    "origin": [
+      -2.3633346456692914,
+      -1.7733346456692913
+    ],
+    "rulers": {
+      "horizontal": 3,
+      "vertical": 3
+    },
+    "pages": [
+      {
+        "canvas": {
+          "width": 110,
+          "height": 80,
+          "unit": "mm",
+          "coordinate_space": "page_top_left",
+          "x_axis": "right",
+          "y_axis": "down",
+          "bounds_include_outline": false,
+          "native_page_left": 0,
+          "native_page_top": 3.1496062992125986,
+          "native_units_to_mm": 25.4
+        },
+        "layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": false,
+            "special": true
+          },
+          {
+            "name": "图层 1",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": false,
+            "special": false
+          }
+        ],
+        "shapes": [
+          {
+            "shape_id": "9",
+            "name": "local-only",
+            "type": "rectangle",
+            "native_type": 1,
+            "page": 1,
+            "layer": "图层 1",
+            "parent_path": [],
+            "bounds": {
+              "x": 10,
+              "y": 10,
+              "width": 20,
+              "height": 20
+            },
+            "locked": false,
+            "rotation_degrees": 0,
+            "fill": {
+              "type": 0,
+              "color": {
+                "Type": 0,
+                "Name": "unnamed color"
+              }
+            },
+            "outline": {
+              "type": 1,
+              "width_mm": 0.2,
+              "color": {
+                "Type": 2,
+                "Name": "黑",
+                "CMYKCyan": 0,
+                "CMYKMagenta": 0,
+                "CMYKYellow": 0,
+                "CMYKBlack": 100
+              }
+            },
+            "native_styles": {
+              "fill": {
+                "primaryColor": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000"
+              },
+              "outline": {
+                "type": "0",
+                "overprint": "0",
+                "behindFill": "0",
+                "scaleWithObject": "0",
+                "overlapArrow": "0",
+                "shareArrow": "0",
+                "miterLimit": "5",
+                "endCaps": "0",
+                "joinType": "0",
+                "width": "2000",
+                "aspect": "100",
+                "angle": "0",
+                "matrix": "1,0,0,0,1,0",
+                "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "justification": "0",
+                "screenSpec": "0,0,45000000,60,0",
+                "dashDotSpec": "0",
+                "leftArrow": "|0",
+                "rightArrow": "|0",
+                "wideline": "00000000",
+                "widelineWidth": "762",
+                "dotLength": "0",
+                "leftArrowAttributes": "0|0|0|0|0|0|0",
+                "rightArrowAttributes": "0|0|0|0|0|0|0",
+                "dashAdjust": "0"
+              }
+            },
+            "display_curve": {
+              "format": "corel_curve_elements_mm_v1",
+              "elements": 5,
+              "sha256": "b15fb4202da365bc760ca7c988c4426afc07f1aa387f55721c348da0681c8d1a"
+            }
+          },
+          {
+            "shape_id": "10",
+            "name": "shared-banner",
+            "type": "rectangle",
+            "native_type": 1,
+            "page": 1,
+            "layer": "Shared header",
+            "parent_path": [],
+            "bounds": {
+              "x": 10,
+              "y": 5,
+              "width": 85,
+              "height": 10
+            },
+            "locked": false,
+            "rotation_degrees": 0,
+            "fill": {
+              "type": 1,
+              "color": {
+                "Type": 5,
+                "Name": "unnamed color",
+                "RGBRed": 40,
+                "RGBGreen": 100,
+                "RGBBlue": 140
+              }
+            },
+            "outline": {
+              "type": 1,
+              "width_mm": 0.2,
+              "color": {
+                "Type": 2,
+                "Name": "黑",
+                "CMYKCyan": 0,
+                "CMYKMagenta": 0,
+                "CMYKYellow": 0,
+                "CMYKBlack": 100
+              }
+            },
+            "native_styles": {
+              "fill": {
+                "overprint": "0",
+                "type": "1",
+                "primaryColor": "RGB255,USER,40,100,140,100,00000000-0000-0000-0000-000000000000",
+                "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000",
+                "screenSpec": "0,0,45000000,60,0"
+              },
+              "outline": {
+                "type": "0",
+                "overprint": "0",
+                "behindFill": "0",
+                "scaleWithObject": "0",
+                "overlapArrow": "0",
+                "shareArrow": "0",
+                "miterLimit": "5",
+                "endCaps": "0",
+                "joinType": "0",
+                "width": "2000",
+                "aspect": "100",
+                "angle": "0",
+                "matrix": "1,0,0,0,1,0",
+                "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "justification": "0",
+                "screenSpec": "0,0,45000000,60,0",
+                "dashDotSpec": "0",
+                "leftArrow": "|0",
+                "rightArrow": "|0",
+                "wideline": "00000000",
+                "widelineWidth": "762",
+                "dotLength": "0",
+                "leftArrowAttributes": "0|0|0|0|0|0|0",
+                "rightArrowAttributes": "0|0|0|0|0|0|0",
+                "dashAdjust": "0"
+              }
+            },
+            "display_curve": [
+              {
+                "closed": true,
+                "nodes": [
+                  [
+                    10,
+                    5
+                  ],
+                  [
+                    95,
+                    5
+                  ],
+                  [
+                    95,
+                    15
+                  ],
+                  [
+                    10,
+                    15
+                  ]
+                ],
+                "node_info": [
+                  {
+                    "index": 1,
+                    "type": 0
+                  },
+                  {
+                    "index": 2,
+                    "type": 0
+                  },
+                  {
+                    "index": 3,
+                    "type": 0
+                  },
+                  {
+                    "index": 4,
+                    "type": 0
+                  }
+                ],
+                "segments": [
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "color_context": {
+          "document": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "defaults": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "conversion": {
+            "ColorEngine": 1,
+            "SpotColorDefinition": 3,
+            "PreservePureBlack": false,
+            "MapGrayToCMYKBlack": true
+          }
+        },
+        "background": {
+          "mode": 1,
+          "color": "RGB255,USER,232,243,235,100,00000000-0000-0000-0000-000000000000",
+          "print_export": true
+        },
+        "master_layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "桌面",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "Shared header",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": true,
+            "special": false
+          },
+          {
+            "name": "文档网格",
+            "visible": false,
+            "editable": false,
+            "printable": false,
+            "master": true,
+            "special": true
+          }
+        ],
+        "master_projection_offset_mm": [
+          0,
+          0
+        ],
+        "master_shape_ids": [
+          "10"
+        ]
+      },
+      {
+        "canvas": {
+          "width": 120,
+          "height": 90,
+          "unit": "mm",
+          "coordinate_space": "page_top_left",
+          "x_axis": "right",
+          "y_axis": "down",
+          "bounds_include_outline": false,
+          "native_page_left": 0,
+          "native_page_top": 3.543307086614173,
+          "native_units_to_mm": 25.4
+        },
+        "layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": false,
+            "special": true
+          },
+          {
+            "name": "图层 1",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": false,
+            "special": false
+          }
+        ],
+        "shapes": [
+          {
+            "shape_id": "10",
+            "name": "shared-banner",
+            "type": "rectangle",
+            "native_type": 1,
+            "page": 2,
+            "layer": "Shared header",
+            "parent_path": [],
+            "bounds": {
+              "x": 14.9954,
+              "y": 10.0046,
+              "width": 85,
+              "height": 10
+            },
+            "locked": false,
+            "rotation_degrees": 0,
+            "fill": {
+              "type": 1,
+              "color": {
+                "Type": 5,
+                "Name": "unnamed color",
+                "RGBRed": 40,
+                "RGBGreen": 100,
+                "RGBBlue": 140
+              }
+            },
+            "outline": {
+              "type": 1,
+              "width_mm": 0.2,
+              "color": {
+                "Type": 2,
+                "Name": "黑",
+                "CMYKCyan": 0,
+                "CMYKMagenta": 0,
+                "CMYKYellow": 0,
+                "CMYKBlack": 100
+              }
+            },
+            "native_styles": {
+              "fill": {
+                "overprint": "0",
+                "type": "1",
+                "primaryColor": "RGB255,USER,40,100,140,100,00000000-0000-0000-0000-000000000000",
+                "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000",
+                "screenSpec": "0,0,45000000,60,0"
+              },
+              "outline": {
+                "type": "0",
+                "overprint": "0",
+                "behindFill": "0",
+                "scaleWithObject": "0",
+                "overlapArrow": "0",
+                "shareArrow": "0",
+                "miterLimit": "5",
+                "endCaps": "0",
+                "joinType": "0",
+                "width": "2000",
+                "aspect": "100",
+                "angle": "0",
+                "matrix": "1,0,0,0,1,0",
+                "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+                "justification": "0",
+                "screenSpec": "0,0,45000000,60,0",
+                "dashDotSpec": "0",
+                "leftArrow": "|0",
+                "rightArrow": "|0",
+                "wideline": "00000000",
+                "widelineWidth": "762",
+                "dotLength": "0",
+                "leftArrowAttributes": "0|0|0|0|0|0|0",
+                "rightArrowAttributes": "0|0|0|0|0|0|0",
+                "dashAdjust": "0"
+              }
+            },
+            "display_curve": [
+              {
+                "closed": true,
+                "nodes": [
+                  [
+                    14.9954,
+                    10.0046
+                  ],
+                  [
+                    99.9954,
+                    10.0046
+                  ],
+                  [
+                    99.9954,
+                    20.0046
+                  ],
+                  [
+                    14.9954,
+                    20.0046
+                  ]
+                ],
+                "node_info": [
+                  {
+                    "index": 1,
+                    "type": 0
+                  },
+                  {
+                    "index": 2,
+                    "type": 0
+                  },
+                  {
+                    "index": 3,
+                    "type": 0
+                  },
+                  {
+                    "index": 4,
+                    "type": 0
+                  }
+                ],
+                "segments": [
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  },
+                  {
+                    "type": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "color_context": {
+          "document": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "defaults": {
+            "rendering_intent": 3,
+            "blending_color_model": 1,
+            "profiles": {
+              "rgb": {
+                "id": "srgb color space profile.icm",
+                "name": "sRGB IEC61966-2.1",
+                "color_model": 0,
+                "generic": false
+              },
+              "cmyk": {
+                "id": "japancolor2001coated.icc",
+                "name": "Japan Color 2001 Coated",
+                "color_model": 1,
+                "generic": false
+              },
+              "gray": {
+                "id": "dot gain 15%.icc",
+                "name": "Dot Gain 15%",
+                "color_model": 2,
+                "generic": false
+              }
+            }
+          },
+          "conversion": {
+            "ColorEngine": 1,
+            "SpotColorDefinition": 3,
+            "PreservePureBlack": false,
+            "MapGrayToCMYKBlack": true
+          }
+        },
+        "background": {
+          "mode": 1,
+          "color": "RGB255,USER,232,243,235,100,00000000-0000-0000-0000-000000000000",
+          "print_export": true
+        },
+        "master_layers": [
+          {
+            "name": "辅助线",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "桌面",
+            "visible": true,
+            "editable": true,
+            "printable": false,
+            "master": true,
+            "special": true
+          },
+          {
+            "name": "Shared header",
+            "visible": true,
+            "editable": true,
+            "printable": true,
+            "master": true,
+            "special": false
+          },
+          {
+            "name": "文档网格",
+            "visible": false,
+            "editable": false,
+            "printable": false,
+            "master": true,
+            "special": true
+          }
+        ],
+        "master_projection_offset_mm": [
+          4.9954,
+          5.0046
+        ],
+        "master_shape_ids": [
+          "10"
+        ]
+      }
+    ],
+    "readback_contract_version": 2,
+    "master_page": {
+      "canvas": {
+        "width": 210,
+        "height": 297,
+        "unit": "mm",
+        "coordinate_space": "page_top_left",
+        "x_axis": "right",
+        "y_axis": "down",
+        "bounds_include_outline": false,
+        "native_page_left": 0,
+        "native_page_top": 3.1496062992125986,
+        "native_units_to_mm": 25.4
+      },
+      "layers": [
+        {
+          "name": "辅助线",
+          "visible": true,
+          "editable": true,
+          "printable": false,
+          "master": true,
+          "special": true
+        },
+        {
+          "name": "桌面",
+          "visible": true,
+          "editable": true,
+          "printable": false,
+          "master": true,
+          "special": true
+        },
+        {
+          "name": "Shared header",
+          "visible": true,
+          "editable": true,
+          "printable": true,
+          "master": true,
+          "special": false
+        },
+        {
+          "name": "文档网格",
+          "visible": false,
+          "editable": false,
+          "printable": false,
+          "master": true,
+          "special": true
+        }
+      ],
+      "shapes": [
+        {
+          "shape_id": "10",
+          "name": "shared-banner",
+          "type": "rectangle",
+          "native_type": 1,
+          "page": 0,
+          "layer": "Shared header",
+          "parent_path": [],
+          "bounds": {
+            "x": 10,
+            "y": 5,
+            "width": 85,
+            "height": 10
+          },
+          "locked": false,
+          "rotation_degrees": 0,
+          "fill": {
+            "type": 1,
+            "color": {
+              "Type": 5,
+              "Name": "unnamed color",
+              "RGBRed": 40,
+              "RGBGreen": 100,
+              "RGBBlue": 140
+            }
+          },
+          "outline": {
+            "type": 1,
+            "width_mm": 0.2,
+            "color": {
+              "Type": 2,
+              "Name": "黑",
+              "CMYKCyan": 0,
+              "CMYKMagenta": 0,
+              "CMYKYellow": 0,
+              "CMYKBlack": 100
+            }
+          },
+          "native_styles": {
+            "fill": {
+              "overprint": "0",
+              "type": "1",
+              "primaryColor": "RGB255,USER,40,100,140,100,00000000-0000-0000-0000-000000000000",
+              "secondaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000",
+              "screenSpec": "0,0,45000000,60,0"
+            },
+            "outline": {
+              "type": "0",
+              "overprint": "0",
+              "behindFill": "0",
+              "scaleWithObject": "0",
+              "overlapArrow": "0",
+              "shareArrow": "0",
+              "miterLimit": "5",
+              "endCaps": "0",
+              "joinType": "0",
+              "width": "2000",
+              "aspect": "100",
+              "angle": "0",
+              "matrix": "1,0,0,0,1,0",
+              "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+              "justification": "0",
+              "screenSpec": "0,0,45000000,60,0",
+              "dashDotSpec": "0",
+              "leftArrow": "|0",
+              "rightArrow": "|0",
+              "wideline": "00000000",
+              "widelineWidth": "762",
+              "dotLength": "0",
+              "leftArrowAttributes": "0|0|0|0|0|0|0",
+              "rightArrowAttributes": "0|0|0|0|0|0|0",
+              "dashAdjust": "0"
+            }
+          },
+          "display_curve": [
+            {
+              "closed": true,
+              "nodes": [
+                [
+                  10,
+                  5
+                ],
+                [
+                  95,
+                  5
+                ],
+                [
+                  95,
+                  15
+                ],
+                [
+                  10,
+                  15
+                ]
+              ],
+              "node_info": [
+                {
+                  "index": 1,
+                  "type": 0
+                },
+                {
+                  "index": 2,
+                  "type": 0
+                },
+                {
+                  "index": 3,
+                  "type": 0
+                },
+                {
+                  "index": 4,
+                  "type": 0
+                }
+              ],
+              "segments": [
+                {
+                  "type": 0
+                },
+                {
+                  "type": 0
+                },
+                {
+                  "type": 0
+                },
+                {
+                  "type": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "coordinate_page_index": 1
+    },
+    "symbol_library": []
+  }
+}

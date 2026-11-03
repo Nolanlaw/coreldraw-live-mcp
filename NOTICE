@@ -15,3 +15,23 @@ Any Derivative Works distributed in Source or Object form must include
 a readable copy of this NOTICE file, preserving the copyright and
 attribution notices of 深圳市玄熵智能科技有限责任公司 (Xuanshang
 Intelligent Technology Co., Ltd., Shenzhen).
+
+---
+
+Runtime dependency: striprtf 0.0.35
+Copyright (c) 2018, Joshy Cyriac. BSD 3-Clause License.
+Source: https://github.com/joshy/striprtf
+Used to decode CorelDRAW's native RTF paragraph export; the project does not
+replace the RTF parser with a custom implementation. The unmodified dependency
+is installed by the requirements files and retains its distribution license.
+A copy of its license is included at licenses/striprtf-LICENSE.txt.
+
+The geological stereonet calculations reuse mplstereonet's numerical module,
+copyright (c) 2012 Free Software Foundation, MIT license. The original license
+and source revision are at server/core/vendor/mplstereonet-LICENSE.txt and
+server/core/vendor/provenance.json. Projection is adapted to page coordinates.
+
+Reference compositions were exported from pyrolite 0.3.8.post1, copyright
+(c) 2018 CSIRO, MIT license. The data source and named original publications
+are recorded in server/core/geology/reference_compositions.json; the license is
+included at server/core/geology/pyrolite-LICENSE.txt.

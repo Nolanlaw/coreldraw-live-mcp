@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.5.0+local2019 — native tooling expansion (2026-11-04)
+
+- Add editable native page duplication, deletion and reordering, including
+  verification of local layers and rollback after a failed postflight check.
+- Expand native tables with cell formatting, margins, fill, alignment and
+  row/column distribution; protect neighboring content and reject overflow.
+- Support paragraph bullets and drop caps with native undo/redo checks.
+- Generate editable rose diagrams, stratigraphic columns, REE patterns, spider
+  diagrams and stereonets from explicit data, with input metadata and references.
+- Include bounded creation/editing and verification for additional shapes,
+  text flows, styles, symbols, fills, effects and print preflight operations.
+- Retain the COM style-reader fallback; the optional host-bound CPG accelerator
+  is not part of the portable source package.
+
+- Add native arc/pie creation with full ellipse-frame readback and v21 clockwise
+  sweep normalization. Expose local node movement and cusp/smooth/symmetric types;
+  verify unselected subpaths, other nodes and nonadjacent control handles.
+- Add bounded native contour creation, parameter readback and generated child
+  geometry. Traverse contour groups and use direct native reads when their CQL
+  uniform-colour query is unavailable. Unknown effect details remain unmodeled.
+- Extend the existing transactional MCP contract with multistop fountains,
+  uniform transparency/blends, native polygons, duplicate/flip/skew/order/align,
+  PowerClip add/extract, ungroup and layer flags. Add dash/cap/join/arrow options.
+- Add explicit character ranges and native format-run readback. Verify final
+  character state after all setters; reject unavailable font faces and preserve
+  neighboring characters and mixed formatting.
+- Protect native primitive display curves and resolved text paints. Preserve
+  the original bound page after append; activate a newly bound page before
+  fingerprinting. Scope native selection-dependent alignment to its target.
+- Add clean-only, revision-checked closure of the exact bound document.
+- Preserve all 57 readable/writable native PDF settings without logging private
+  values; restore the v21 legacy zero version via native Reset and full readback.
+- Use bound-document PDF export, verify native settings and restore coupled
+  compatibility options. Validate real 3 mm PDF boxes, Unicode/font embedding
+  and the CMYK output intent independently; do not imply certified preflight.
+- Run real Codex CLI and isolated native DSH model clients through save/reopen
+  and inline previews. Keep the full tooling goal and large-document acceptance
+  explicit in docs/research/coreldraw-full-tooling-20261031/REPORT.md.
+- Reuse complete transaction snapshots for bounded inspection, validation and
+  fingerprints; share one request-local shape index and verify native undo/redo
+  with two complete reads. Failed postflight validation restores the owned group.
+- Allow a configurable 900-second native budget, up to 1800 seconds, and generate
+  1830-second client configurations. Keep unknown writes journaled and never replay
+  them automatically; do not equate a timeout with a cancelled native operation.
+
 ## 0.4.2+local2019 — native text, layer and bitmap workflow (2026-10-28)
 
 - Refresh native text ranges after length-changing edits, and read back captured

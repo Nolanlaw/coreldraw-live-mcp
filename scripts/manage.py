@@ -40,8 +40,8 @@ def client_config(port):
         raise ValueError('Port must be between 1 and 65535')
     url = f'http://127.0.0.1:{int(port)}/mcp'
     return {'codex_toml': '[mcp_servers.coreldraw_local]\nurl = ' + json.dumps(url) +
-            '\nstartup_timeout_sec = 30\ntool_timeout_sec = 330\n',
-            'dsh_yaml': "- insert:\n    - id: mcp-coreldraw-local\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        serverName: coreldraw_local\n        transport: streamable-http\n        url: " + url + '\n        toolCallTimeoutMs: 330000\n        failOnStartupError: false\n',
+            '\nstartup_timeout_sec = 30\ntool_timeout_sec = 1830\n',
+            'dsh_yaml': "- insert:\n    - id: mcp-coreldraw-local\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        serverName: coreldraw_local\n        transport: streamable-http\n        url: " + url + '\n        toolCallTimeoutMs: 1830000\n        failOnStartupError: false\n',
             'generic_http': {'name': 'coreldraw_local', 'transport': 'streamable-http', 'url': url}}
 
 
@@ -142,7 +142,7 @@ def install(root, wheelhouse=None):
     print('Installed. Next: Start.cmd, then Config.cmd. No global client profile was changed.')
 
 
-def start(root, port=18765, progid=DEFAULT_PROGID, open_browser=False):
+def start(root, port=18765, progid=DEFAULT_PROGID, open_browser=False, wait=False):
     require_windows()
     root = Path(root).resolve()
     client_config(port)
@@ -189,13 +189,24 @@ def start(root, port=18765, progid=DEFAULT_PROGID, open_browser=False):
             try:
                 with urlopen(f'http://127.0.0.1:{port}/studio', timeout=1) as response:
                     if response.status == 200:
-                        print('Ready: ' + record['url'] + '\nWorkspace: ' + record['url'].replace('/mcp', '/studio'))
+                        print('Ready: ' + record['url'] + '\nWorkspace: ' + record['url'].replace('/mcp', '/studio'), flush=True)
                         if open_browser:
                             webbrowser.open(record['url'].replace('/mcp', '/studio'))
-                        return record
+                        break
             except OSError:
                 time.sleep(0.3)
-        raise RuntimeError('Server has not become ready. Inspect logs before retrying; an existing process was not duplicated.')
+        else:
+            raise RuntimeError('Server has not become ready. Inspect logs before retrying; an existing process was not duplicated.')
+    if wait:
+        # Optional foreground diagnosis uses the original Popen handle. Release
+        # the startup lock first so the normal guarded stop entry still works.
+        code = process.wait()
+        evidence = {**record, 'status': 'OBSERVED_OWNED_SERVICE_EXIT', 'exit_code': code,
+                    'ended': datetime.now(timezone.utc).isoformat()}
+        (logs / 'shared-exit.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
+        if code:
+            raise RuntimeError(f'Owned server exited ({code}); see logs/shared-exit.json and shared-stderr.log.')
+    return record
 
 
 def terminate_owned(root, record, process):
@@ -274,10 +285,11 @@ def main(argv=None):
     parser.add_argument('--open', action='store_true')
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--no-native', action='store_true')
+    parser.add_argument('--wait', action='store_true', help='For start: retain this invocation until its own service exits and record the real exit code')
     args = parser.parse_args(argv)
     try:
         if args.command == 'install': install(ROOT, args.wheelhouse)
-        elif args.command == 'start': start(ROOT, args.port, args.progid, args.open)
+        elif args.command == 'start': start(ROOT, args.port, args.progid, args.open, args.wait)
         elif args.command == 'stop': stop(ROOT, args.check)
         elif args.command == 'doctor': doctor(ROOT, not args.no_native, args.progid)
         elif args.command == 'config':

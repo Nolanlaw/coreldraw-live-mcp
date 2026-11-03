@@ -6,5 +6,5 @@
         serverName: coreldraw_local
         transport: streamable-http
         url: http://127.0.0.1:18765/mcp
-        toolCallTimeoutMs: 330000
+        toolCallTimeoutMs: 1830000
         failOnStartupError: false

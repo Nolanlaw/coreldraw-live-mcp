@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Literal, Optional
 
-from core.connection import get_connection
+from core.connection import get_connection,operation_timeout
 from core.constants import cdr
 
 SessionMode = Literal["edit_active", "edit_file", "create_new", "duplicate_then_edit"]
@@ -57,20 +57,65 @@ def _full_path(doc):
     return os.path.normcase(os.path.abspath(os.path.join(folder, name))) if folder else ""
 
 
-def semantic_document(doc):
+def semantic_document(doc,*,reader_contract_version=None):
+    from core.text_style_boundaries import native_text_readback
+    from core.hidden_geometry import hidden_geometry_context
+    with native_text_readback(complete=reader_contract_version not in (2,3)), hidden_geometry_context():
+        return _semantic_document(doc,reader_contract_version=reader_contract_version)
+
+
+def _semantic_document(doc,*,reader_contract_version=None):
     from core.operations import inspect_document_raw
+    from core.named_style_readback import read_stylesheet
+    if reader_contract_version not in (None,2,3,4) or isinstance(reader_contract_version,bool):
+        raise ValueError('Unsupported native snapshot reader contract')
+    # Old saved CSV checkpoints require the old native storage representation,
+    # including v21's inherited child serialization. Current sessions use the
+    # complete v4 character boundaries, v3 style graph and effective paints.
+    sheet=read_stylesheet(doc) if reader_contract_version!=2 else None
+    style_names=({row['name'] for key in ('styles','style_sets','object_defaults') for row in sheet[key]}
+                 if sheet is not None else None)
+    def read_page(document,*args,**kwargs):
+        if style_names is not None:kwargs['_style_names']=style_names
+        return inspect_document_raw(document,*args,**kwargs)
     pages = []
+    first_page=None
     for page in doc.Pages:
-        state = inspect_document_raw(doc, int(page.Index), max_shapes=100000, curve_detail=False)
+        state = read_page(doc, int(page.Index), max_shapes=100000, curve_detail=False)
         if state["truncated"]:
             raise RuntimeError("Document exceeds the verified inspection scope")
+        if first_page is None:first_page=state
         pages.append({key: state[key] for key in ("canvas", "layers", "shapes")})
-    return {"unit": int(_safe_attr(doc, "Unit", 3)),
+        if reader_contract_version not in (2,3) and hasattr(doc,'_oleobj_'):
+            pages[-1]['name']=str(_safe_attr(page,'Name',''))
+        for key in ("color_context", "background", "master_layers", "all_layers"):
+            if key in state:pages[-1][key]=state[key]
+    result = {"unit": int(_safe_attr(doc, "Unit", 3)),
             "reference_point": _safe_attr(doc, "ReferencePoint", None),
             "origin": [_safe_attr(doc, "DrawingOriginX", 0), _safe_attr(doc, "DrawingOriginY", 0)],
             "rulers": {"horizontal": _safe_attr(_safe_attr(doc, "Rulers", None), "HUnits", None),
                        "vertical": _safe_attr(_safe_attr(doc, "Rulers", None), "VUnits", None)},
             "pages": pages}
+    from core.layout_readback import master_snapshot
+    master = master_snapshot(doc, read_page,first_page=first_page)
+    if master is not None:
+        result.update(readback_contract_version=2, master_page=master)
+        master_ids={shape['shape_id'] for shape in master['shapes']}
+        for page in pages:
+            page['master_shape_ids']=[s['shape_id'] for s in page['shapes'] if s['shape_id'] in master_ids]
+            source={s['shape_id']:s for s in master['shapes']}
+            offsets=[(round(s['bounds']['x']-source[s['shape_id']]['bounds']['x'],5)+0.0,
+                      round(s['bounds']['y']-source[s['shape_id']]['bounds']['y'],5)+0.0)
+                     for s in page['shapes'] if s['shape_id'] in master_ids]
+            if offsets and any(abs(dx-offsets[0][0])>.00002 or abs(dy-offsets[0][1])>.00002 for dx,dy in offsets):
+                raise RuntimeError('MASTER_PROJECTION_INCONSISTENT: shared objects do not have one native page placement')
+            page['master_projection_offset_mm']=list(offsets[0]) if offsets else None
+    if hasattr(doc, '_oleobj_') or hasattr(doc, 'SymbolLibrary'):
+        from core.symbols import read_symbol_library
+        result['symbol_library'] = read_symbol_library(doc, include_geometry=True,
+            **({'style_names':style_names} if style_names is not None else {}))
+    if sheet is not None:result.update(readback_contract_version=3 if reader_contract_version==3 else 4,style_sheet=sheet)
+    return result
 
 
 def _document_fingerprint(doc):
@@ -78,7 +123,8 @@ def _document_fingerprint(doc):
 
 
 def _state_fingerprint(state):
-    return hashlib.sha256(json.dumps(state, sort_keys=True,
+    from core.verification import canonical_dimension_parts
+    return hashlib.sha256(json.dumps(canonical_dimension_parts(state), sort_keys=True,
                                     ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
 
 
@@ -151,6 +197,7 @@ class SessionManager:
         return self._call(read)
 
     def _call(self, function, **kwargs):
+        kwargs['timeout']=operation_timeout(kwargs.get('timeout'))
         result = get_connection().safe_call(function, **kwargs)
         if not result["success"]:
             raise RuntimeError(result.get("error") or "CorelDRAW operation failed")
@@ -184,7 +231,7 @@ class SessionManager:
                 if _same_native(active, doc):
                     return self._metadata(doc, ordinal)
             raise RuntimeError("Active document identity could not be verified")
-        return self._register(self._call(attach, timeout=300.0), mode)
+        return self._register(self._call(attach), mode)
 
     def attach_by_name(self, name_or_path, mode="edit_file"):
         self._ensure_connected()
@@ -205,7 +252,7 @@ class SessionManager:
             if len(matches) != 1:
                 raise RuntimeError(f"Document lookup requires one exact match; found {len(matches)}")
             return self._metadata(*matches[0])
-        return self._register(self._call(attach, timeout=300.0), mode)
+        return self._register(self._call(attach), mode)
 
     def open_file(self, source_path):
         """Open an existing CDR once, or attach the exact already-open document."""
@@ -240,7 +287,7 @@ class SessionManager:
                     raise
                 raise RuntimeError(f'OPEN_DOCUMENT_LEFT_OPEN: newly opened document is dirty; inspect it before closing: {exc}') from exc
 
-        metadata, opened_new = self._call(open_or_attach, timeout=300.0)
+        metadata, opened_new = self._call(open_or_attach)
         return self._register(metadata, 'edit_file'), opened_new
 
     def create_new(self, width_mm, height_mm):
@@ -274,6 +321,38 @@ class SessionManager:
             self._sessions.pop(session_id, None)
             self._undo.pop(session_id, None)
             self._redo.pop(session_id, None)
+
+    def close(self,session_id,*,expected_revision):
+        """Close the exact clean native document and expire its bound sessions.
+
+        Saving is explicit through the existing save tools; no discard path is
+        exposed. A timeout requires document discovery before another action.
+        """
+        session=self.get(session_id)
+        def close_native():
+            if expected_revision!=session.revision:
+                raise RuntimeError(f'Revision conflict: expected {expected_revision}, current {session.revision}')
+            if session.recovery_required:raise RuntimeError('RECOVERY_REQUIRED: preserve and resolve this document before closing')
+            doc=self._resolve_document(session)
+            if _document_fingerprint(doc)!=session.fingerprint:
+                raise RuntimeError('Document changed outside this MCP session. Inspect it again before closing.')
+            if bool(_safe_attr(doc,'Dirty',_safe_attr(doc,'Modified',True))):
+                raise RuntimeError('UNSAVED_CHANGES: save_current_document or save_document_as explicitly before closing')
+            related=[s for s in self._sessions.values() if s is session or _same_native(self._documents.get(s.identity_token),doc)]
+            result={'closed':False,'path':_full_path(doc),'document_name':session.document_name,
+                    'expired_sessions':[s.session_id for s in related]}
+            doc.Close()
+            if any(_same_native(doc,d) for d in get_connection().app.Documents):
+                raise RuntimeError('CLOSE_NOT_CONFIRMED: native document remains open')
+            for item in related:
+                self._documents.pop(item.identity_token,None);self._pages.pop(item.page_id,None)
+            result['closed']=True
+            return result
+        result=self._call(close_native,idempotent=False)
+        with self._lock:
+            for key in result['expired_sessions']:
+                self._sessions.pop(key,None);self._undo.pop(key,None);self._redo.pop(key,None)
+        return result
 
     def _resolve_document(self, session):
         conn = get_connection()
@@ -309,6 +388,8 @@ class SessionManager:
         def bind():
             doc = self._resolve_document(session)
             page = doc.Pages(page_index)
+            doc.Activate()
+            page.Activate()
             session.page_id = uuid.uuid4().hex
             self._pages[session.page_id] = page
             session.page_index = int(page.Index)
@@ -316,10 +397,29 @@ class SessionManager:
             return session.public()
         return self._call(bind, idempotent=False)
 
+    def _transaction_page(self,session,doc,binding):
+        """Rebind only within an owned page transaction or its verified history.
+
+        Arbitrary external page replacement still fails _resolve_page. This
+        ordinal is from this transaction's recorded, completely checked state.
+        """
+        page=doc.Pages.Item(binding['page_index'])
+        token=binding['page_id'] or uuid.uuid4().hex
+        self._pages[token]=page
+        session.page_id=token
+        session.page_index=int(page.Index)
+        doc.Activate()
+        page.Activate()
+
     def execute(self, session_id, action: Callable[[Any], Any], *, mutation=False,
                 expected_revision: Optional[int] = None, label="AI edit",
-                refresh_fingerprint=False, timeout=300.0, preflight=None,
-                on_start=None, on_complete=None, on_error=None, with_before_snapshot=False):
+                refresh_fingerprint=False, timeout=None, preflight=None,
+                on_start=None, on_complete=None, on_error=None, with_before_snapshot=False,
+                postflight=None,preflight_uses_snapshot=False,changes_pages=False):
+        if postflight is not None and not with_before_snapshot:
+            raise ValueError('Postflight requires complete before/after snapshots')
+        if preflight_uses_snapshot and not with_before_snapshot:
+            raise ValueError('Snapshot preflight requires a complete before snapshot')
         session = self.get(session_id)
         conn = get_connection()
 
@@ -333,6 +433,7 @@ class SessionManager:
                     raise RuntimeError(f"Revision conflict: expected {expected_revision}, current {session.revision}")
             doc = self._resolve_document(session)
             page = self._resolve_page(session, doc)
+            before_binding={'page_id':session.page_id,'page_index':int(page.Index)}
             before_state = semantic_document(doc) if with_before_snapshot else None
             before = _state_fingerprint(before_state) if with_before_snapshot else _document_fingerprint(doc)
             if mutation and session.fingerprint and before != session.fingerprint:
@@ -340,10 +441,19 @@ class SessionManager:
             doc.Activate()
             page.Activate()
             if preflight is not None:
-                preflight(doc)
+                if preflight_uses_snapshot:preflight(doc,before_state)
+                else:preflight(doc)
             group_started = False
             group_closed = False
+            postflight_started = False
             optimization = _safe_attr(conn.app, "Optimization", False)
+            optimization_restore_attempted=False
+            def restore_optimization():
+                nonlocal optimization_restore_attempted
+                if mutation and not optimization_restore_attempted:
+                    optimization_restore_attempted=True
+                    conn.app.Optimization=optimization
+                    conn.app.Refresh()
             try:
                 if mutation:
                     doc.BeginCommandGroup(label[:120])
@@ -354,12 +464,42 @@ class SessionManager:
                     doc.EndCommandGroup()
                     group_started = False
                     group_closed = True
-                after = _document_fingerprint(doc)
+                if changes_pages:
+                    surviving=any(_same_native(candidate,self._pages.get(session.page_id)) for candidate in doc.Pages)
+                    self._transaction_page(session,doc,{'page_id':session.page_id if surviving else uuid.uuid4().hex,
+                        'page_index':value['operations'][0]['bound_page_index']})
+                # Refresh can materialize a bitmap's derived color table. The
+                # committed fingerprint must describe the state the next tool
+                # sees, after restoring the application's drawing mode.
+                restore_optimization()
+                if postflight is not None:
+                    # Read after the native group closes, exactly once. Both the
+                    # validator and final fingerprint use this complete state.
+                    after_state = semantic_document(doc)
+                    after = _state_fingerprint(after_state)
+                    postflight_started = True
+                    value = postflight(doc,before_state,after_state,value)
+                else:
+                    after = _document_fingerprint(doc)
                 if mutation:
                     session.revision += 1
                     session.fingerprint = after
-                    if after != before:
-                        self._undo[session_id].append({"before": before, "after": after, "label": label})
+                    # CorelDRAW v21 records even an empty closed command group
+                    # as a native undo step. Keep its unchanged boundary too;
+                    # dropping it makes the next Undo target an older batch.
+                    if group_closed:
+                        batch={"before": before, "after": after, "label": label}
+                        if changes_pages:
+                            batch.update(before_binding=before_binding,after_binding={
+                                'page_id':session.page_id,'page_index':session.page_index},
+                                before_state=before_state,after_state=after_state)
+                            page_action=value['operations'][0]
+                            if page_action['op'] in {'page.move','page.reorder'}:
+                                batch['page_replay_order']=list(page_action['page_order'])
+                        if postflight is not None and any(s.get('native_type')==14 for state in (before_state,after_state)
+                                for p in state.get('pages',[]) for s in p.get('shapes',[])):
+                            batch.update(before_state=before_state,after_state=after_state)
+                        self._undo[session_id].append(batch)
                         self._redo[session_id].clear()
                 elif refresh_fingerprint:
                     session.fingerprint = after
@@ -373,26 +513,41 @@ class SessionManager:
                         group_closed = True
                     except Exception:
                         session.recovery_required = True
-                    # An empty group must never undo a preceding human command.
+                    # EndCommandGroup creates one owned native step on v21,
+                    # including when the action failed without changing content.
                     try:
-                        changed = _document_fingerprint(doc) != before
-                        if changed and group_closed:
+                        restore_optimization()
+                        if group_closed:
                             doc.Undo()
+                            if changes_pages:self._transaction_page(session,doc,before_binding)
                             if _document_fingerprint(doc) != before:
                                 session.recovery_required = True
                     except Exception:
                         session.recovery_required = True
                 elif mutation and group_closed:
-                    # The native write has closed, but post-commit readback
-                    # failed. Its outcome must not be labelled rolled back.
-                    session.recovery_required = True
+                    if postflight_started:
+                        # Validation rejected a fully observed owned group. Undo
+                        # including an empty step, then prove restoration.
+                        try:
+                            doc.Undo()
+                            if changes_pages:self._transaction_page(session,doc,before_binding)
+                            if _document_fingerprint(doc) != before:
+                                session.recovery_required = True
+                        except Exception:
+                            session.recovery_required = True
+                    else:
+                        # Final readback failed before a complete state existed;
+                        # do not guess whether the closed write can be restored.
+                        session.recovery_required = True
+                if mutation and group_closed:
+                    # Creating a native command group replaces the native redo
+                    # branch, even when its failed contents were rolled back.
+                    self._redo[session_id].clear()
                 if session.recovery_required:
                     raise RuntimeError(f"RECOVERY_REQUIRED after {exc}") from exc
                 raise
             finally:
-                if mutation:
-                    conn.app.Optimization = optimization
-                    conn.app.Refresh()
+                restore_optimization()
 
         def tracked_execute():
             if on_start is not None:
@@ -414,24 +569,80 @@ class SessionManager:
         source = self._redo[session_id] if redo else self._undo[session_id]
         destination = self._undo[session_id] if redo else self._redo[session_id]
 
-        def undo(doc):
+        intent={"native_issued":False}
+        def undo(doc,before_state):
             if not source:
                 raise RuntimeError("There is no verified Agent batch to redo" if redo else "There is no verified Agent batch to undo")
             batch = source[-1]
             expected, wanted = (batch["before"], batch["after"]) if redo else (batch["after"], batch["before"])
-            if _document_fingerprint(doc) != expected:
+            if _state_fingerprint(before_state) != expected:
                 raise RuntimeError("Document changed outside this MCP session; cannot undo a human edit")
+            intent.update(native_issued=True,batch=batch,wanted=wanted)
             if redo:
                 doc.Redo()
+                order=batch.get('page_replay_order')
+                if order and _state_fingerprint(semantic_document(doc)) == expected:
+                    # v21 loses the native page-move redo when binding the
+                    # original page after Undo switches the active page. Only
+                    # replay after native Redo has demonstrably left the whole
+                    # verified preimage unchanged. The new command group is
+                    # checked against the original complete after-state below.
+                    app=get_connection().app
+                    optimization=_safe_attr(app,'Optimization',False)
+                    group_started=False
+                    try:
+                        doc.BeginCommandGroup(('Redo '+batch['label'])[:120])
+                        group_started=True
+                        app.Optimization=True
+                        original=list(doc.Pages)
+                        for position,old_index in enumerate(order,1):
+                            page=original[old_index-1]
+                            if int(page.Index)!=position:page.MoveTo(position)
+                        doc.EndCommandGroup()
+                        group_started=False
+                    finally:
+                        if group_started:doc.EndCommandGroup()
+                        app.Optimization=optimization
+                        app.Refresh()
+                    intent['page_redo_replayed']=True
             else:
                 doc.Undo()
-            if _document_fingerprint(doc) != wanted:
-                session.recovery_required = True
-                raise RuntimeError("RECOVERY_REQUIRED: native undo did not restore the verified Agent state")
+            binding=batch.get(('after' if redo else 'before')+'_binding')
+            if binding is not None:self._transaction_page(session,doc,binding)
+            return {'page_redo_replayed':True} if intent.get('page_redo_replayed') else None
+        def verify(doc,before_state,after_state,value):
+            actual=_state_fingerprint(after_state)
+            if actual != intent['wanted']:
+                from core.verification import dimension_restoration_differences,differences
+                side='after' if redo else 'before'
+                wanted_state=intent['batch'].get(side+'_state')
+                if wanted_state is None or dimension_restoration_differences(wanted_state,after_state):
+                    session.recovery_required = True
+                    if 'before_binding' in intent['batch']:
+                        raise RuntimeError('RECOVERY_REQUIRED: native page history differs: '+
+                            str(differences(wanted_state,after_state)[:8]))
+                    raise RuntimeError("RECOVERY_REQUIRED: native undo did not restore the verified Agent state")
+                value={'restoration':'verified_with_native_dimension_precision',
+                       'dimension_precision_mm':0.0001,'observed_differences':differences(wanted_state,after_state)}
+                # Rebind the now-verified boundary to the actual native state.
+                # The next tool still uses an exact fingerprint to detect human
+                # edits; a tolerance is never applied to external changes.
+                intent['batch'][side]=actual
+                intent['batch'][side+'_state']=after_state
+                adjacent_side='before' if redo else 'after'
+                if len(source)>1 and source[-2][adjacent_side]==intent['wanted']:
+                    source[-2][adjacent_side]=actual
+                    if adjacent_side+'_state'in source[-2]:source[-2][adjacent_side+'_state']=after_state
             source.pop()
-            destination.append(batch)
+            destination.append(intent['batch'])
             session.revision += 1
-        return self.execute(session_id, undo, refresh_fingerprint=True)
+            return value
+        try:
+            return self.execute(session_id,undo,refresh_fingerprint=True,
+                with_before_snapshot=True,postflight=verify)
+        except Exception:
+            if intent['native_issued']:session.recovery_required=True
+            raise
 
 
 session_manager = SessionManager()

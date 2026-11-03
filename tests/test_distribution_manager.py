@@ -3,7 +3,9 @@ import importlib.util
 import json
 import sqlite3
 import sys
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -17,8 +19,8 @@ spec.loader.exec_module(manager)
 def test_client_configuration_is_portable_and_does_not_modify_profiles(tmp_path):
     data = manager.client_config(19001)
     assert data['codex_toml'] == ('[mcp_servers.coreldraw_local]\nurl = "http://127.0.0.1:19001/mcp"\n'
-                                    'startup_timeout_sec = 30\ntool_timeout_sec = 330\n')
-    assert '19001/mcp' in data['dsh_yaml'] and '330000' in data['dsh_yaml']
+                                    'startup_timeout_sec = 30\ntool_timeout_sec = 1830\n')
+    assert '19001/mcp' in data['dsh_yaml'] and '1830000' in data['dsh_yaml']
     assert not any(tmp_path.iterdir())
     with pytest.raises(ValueError):
         manager.client_config(0)
@@ -97,3 +99,47 @@ def test_demo_always_uses_a_new_directory(tmp_path, monkeypatch):
     paths = [manager.demo_destination(tmp_path) for _ in range(2)]
     assert paths[0] != paths[1]
     assert all(path.is_relative_to(tmp_path / 'output') for path in paths)
+
+
+@pytest.mark.parametrize('wait,exit_code', [(False, 0), (True, 0), (True, 17)])
+def test_optional_start_wait_records_real_exit_outside_startup_lock(tmp_path, monkeypatch, wait, exit_code):
+    python = tmp_path / '.venv/Scripts/python.exe'
+    python.parent.mkdir(parents=True)
+    python.write_bytes(b'fixture')
+    (tmp_path / 'logs').mkdir()
+    events = []
+
+    @contextmanager
+    def lock(root):
+        events.append('lock')
+        try:
+            yield
+        finally:
+            events.append('unlock')
+
+    def process_wait():
+        assert events[-1] == 'unlock', 'Do not hold the startup lock while the service runs'
+        events.append('wait')
+        return exit_code
+
+    process = SimpleNamespace(pid=101, poll=lambda: None, wait=process_wait)
+    monkeypatch.setattr(manager, 'require_windows', lambda: None)
+    monkeypatch.setattr(manager, 'corel_registered', lambda p: True)
+    monkeypatch.setattr(manager, 'port_free', lambda p: True)
+    monkeypatch.setattr(manager, 'startup_lock', lock)
+    monkeypatch.setattr(manager, 'urlopen', lambda *a, **k: nullcontext(SimpleNamespace(status=200)))
+    monkeypatch.setattr(manager.subprocess, 'Popen', lambda *a, **k: process)
+    monkeypatch.setattr(manager.subprocess, 'DETACHED_PROCESS', 8, raising=False)
+    monkeypatch.setattr(manager.subprocess, 'CREATE_NEW_PROCESS_GROUP', 512, raising=False)
+    if wait and exit_code:
+        with pytest.raises(RuntimeError, match='17'):
+            manager.start(tmp_path, port=19001, wait=wait)
+    else:
+        assert manager.start(tmp_path, port=19001, wait=wait)['pid'] == 101
+    path = tmp_path / 'logs/shared-exit.json'
+    assert path.exists() is wait
+    if wait:
+        evidence = json.loads(path.read_text())
+        assert evidence['pid'] == 101 and evidence['exit_code'] == exit_code
+        assert evidence['status'] == 'OBSERVED_OWNED_SERVICE_EXIT'
+    assert ('wait' in events) is wait

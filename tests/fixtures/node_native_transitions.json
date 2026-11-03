@@ -1,0 +1,3187 @@
+{
+  "status": "collected_native_transitions",
+  "cases": {
+    "delete": {
+      "op": {
+        "subpath_index": 1,
+        "target": "delete",
+        "op": "curve.node_delete",
+        "node_index": 2
+      },
+      "before": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.node_delete",
+        "subpath_index": 1,
+        "deleted_node_index": 2,
+        "before_node_count": 4,
+        "after_node_count": 3,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                26.8424,
+                6.3151
+              ],
+              "EndingControlPoint": [
+                46.7192,
+                33.4384
+              ]
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ]
+    },
+    "add_cubic": {
+      "op": {
+        "subpath_index": 1,
+        "target": "add_cubic",
+        "op": "curve.segment_add_node",
+        "segment_index": 1,
+        "offset": 0.37
+      },
+      "before": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.segment_add_node",
+        "subpath_index": 1,
+        "segment_index": 1,
+        "inserted_node_index": 2,
+        "inserted_point_mm": [
+          27.097,
+          18.1818
+        ],
+        "before_node_count": 4,
+        "after_node_count": 5,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              27.097,
+              18.1818
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 1
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            },
+            {
+              "index": 5,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                21.85,
+                16.3
+              ],
+              "EndingControlPoint": [
+                24.3846,
+                16.707
+              ]
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                31.7155,
+                20.6929
+              ],
+              "EndingControlPoint": [
+                36.85,
+                26.3
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ]
+    },
+    "break_open": {
+      "op": {
+        "subpath_index": 1,
+        "target": "break_open",
+        "op": "curve.node_break",
+        "node_index": 2
+      },
+      "before": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.node_break",
+        "subpath_index": 1,
+        "node_index": 2,
+        "was_closed": false,
+        "now_closed": false,
+        "subpaths_count_after": 3,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ]
+    },
+    "break_closed": {
+      "op": {
+        "subpath_index": 1,
+        "target": "break_closed",
+        "op": "curve.node_break",
+        "node_index": 2
+      },
+      "before": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.node_break",
+        "subpath_index": 1,
+        "node_index": 2,
+        "was_closed": true,
+        "now_closed": false,
+        "subpaths_count_after": 2,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ],
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            },
+            {
+              "index": 5,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "join_same": {
+      "op": {
+        "subpath_index": 1,
+        "target": "join_same",
+        "op": "curve.nodes_join",
+        "node_index": 1,
+        "target_subpath_index": 1,
+        "target_node_index": 4
+      },
+      "before": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.nodes_join",
+        "subpath_index": 1,
+        "closed_same_subpath": true,
+        "subpaths_count_after": 2,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              45,
+              25
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ]
+    },
+    "join_different": {
+      "op": {
+        "subpath_index": 1,
+        "target": "join_different",
+        "op": "curve.nodes_join",
+        "node_index": 4,
+        "target_subpath_index": 2,
+        "target_node_index": 1
+      },
+      "before": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.nodes_join",
+        "subpath_index": 1,
+        "target_subpath_index": 2,
+        "closed_same_subpath": false,
+        "subpaths_count_after": 1,
+        "unselected_subpaths_preserved": 0
+      },
+      "after": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              45,
+              25
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            },
+            {
+              "index": 5,
+              "type": 0
+            },
+            {
+              "index": 6,
+              "type": 0
+            },
+            {
+              "index": 7,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "reverse_open": {
+      "op": {
+        "subpath_index": 1,
+        "target": "reverse_open",
+        "op": "curve.subpath_reverse"
+      },
+      "before": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.subpath_reverse",
+        "subpath_index": 1,
+        "reversed_nodes_count": 4,
+        "before_start_point": [
+          20,
+          20
+        ],
+        "after_start_point": [
+          70,
+          30
+        ],
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              70,
+              30
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              20,
+              20
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                65,
+                20
+              ],
+              "EndingControlPoint": [
+                55,
+                40
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                35,
+                30
+              ],
+              "EndingControlPoint": [
+                25,
+                10
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ]
+    },
+    "reverse_closed": {
+      "op": {
+        "subpath_index": 1,
+        "target": "reverse_closed",
+        "op": "curve.subpath_reverse"
+      },
+      "before": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ],
+      "verification_error": "READBACK_FAILED: reversed nodes do not match: expected [(140.0, 60.0), (140.0, 20.0), (100.0, 20.0), (100.0, 60.0)], actual [(100.0, 60.0), (140.0, 60.0), (140.0, 20.0), (100.0, 20.0)]",
+      "after": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              140,
+              60
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              100,
+              20
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "close": {
+      "op": {
+        "subpath_index": 1,
+        "target": "close",
+        "op": "curve.subpath_set_closed",
+        "closed": true
+      },
+      "before": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.subpath_set_closed",
+        "subpath_index": 1,
+        "before_closed": false,
+        "after_closed": true,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              70,
+              30
+            ],
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        }
+      ]
+    },
+    "open": {
+      "op": {
+        "subpath_index": 1,
+        "target": "open",
+        "op": "curve.subpath_set_closed",
+        "closed": false
+      },
+      "before": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.subpath_set_closed",
+        "subpath_index": 1,
+        "before_closed": true,
+        "after_closed": false,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": false,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ],
+            [
+              100,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            },
+            {
+              "index": 5,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "fillet": {
+      "op": {
+        "subpath_index": 1,
+        "target": "fillet",
+        "op": "curve.node_fillet",
+        "node_index": 2,
+        "radius_mm": 4,
+        "combine_smooth_segments": false
+      },
+      "before": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.node_fillet",
+        "subpath_index": 1,
+        "node_index": 2,
+        "radius_mm": 4,
+        "after_node_count": 5,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              24
+            ],
+            [
+              104,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 1
+            },
+            {
+              "index": 3,
+              "type": 1
+            },
+            {
+              "index": 4,
+              "type": 0
+            },
+            {
+              "index": 5,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                100,
+                21.7969
+              ],
+              "EndingControlPoint": [
+                101.7969,
+                20
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "chamfer": {
+      "op": {
+        "subpath_index": 1,
+        "target": "chamfer",
+        "op": "curve.node_chamfer",
+        "node_index": 2,
+        "distance_a_mm": 3,
+        "distance_b_mm": 5,
+        "combine_smooth_segments": false
+      },
+      "before": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ],
+      "receipt": {
+        "op": "curve.node_chamfer",
+        "subpath_index": 1,
+        "node_index": 2,
+        "distance_a_mm": 3,
+        "after_node_count": 5,
+        "unselected_subpaths_preserved": 1
+      },
+      "after": [
+        {
+          "closed": true,
+          "nodes": [
+            [
+              100,
+              60
+            ],
+            [
+              100,
+              23
+            ],
+            [
+              105,
+              20
+            ],
+            [
+              140,
+              20
+            ],
+            [
+              140,
+              60
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            },
+            {
+              "index": 5,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 0
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            [
+              20,
+              20
+            ],
+            [
+              40,
+              20
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              70,
+              30
+            ]
+          ],
+          "node_info": [
+            {
+              "index": 1,
+              "type": 0
+            },
+            {
+              "index": 2,
+              "type": 0
+            },
+            {
+              "index": 3,
+              "type": 0
+            },
+            {
+              "index": 4,
+              "type": 0
+            }
+          ],
+          "segments": [
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                25,
+                10
+              ],
+              "EndingControlPoint": [
+                35,
+                30
+              ]
+            },
+            {
+              "type": 0
+            },
+            {
+              "type": 1,
+              "StartingControlPoint": [
+                55,
+                40
+              ],
+              "EndingControlPoint": [
+                65,
+                20
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

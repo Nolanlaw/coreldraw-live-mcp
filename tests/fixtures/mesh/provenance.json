@@ -1,0 +1,78 @@
+[
+  {
+    "label": "baseline",
+    "source": "output\\full-tooling\\mesh-native-ui-f025a705\\原生网格-3x4.cdr",
+    "source_sha256": "f4d49e6db07368d517d5a0deaa11dd4892db1cb6d4a20021b7d3b0848e56064a",
+    "bytes": 3758,
+    "payload_sha256": "647cbd65e60d34ccd8a8c8f199ca4e5f577622e2e2b6baed86f8e93c072bc083",
+    "mesh_header_bytes": 16,
+    "spline_version_and_count_bytes": 8,
+    "spline_tail_bytes": 12,
+    "matrix_offset": 2746,
+    "matrix": [
+      1.0,
+      0.0,
+      -500100.0,
+      0.0,
+      1.0,
+      -300287.0
+    ]
+  },
+  {
+    "label": "node-color",
+    "source": "output\\full-tooling\\mesh-native-ui-f025a705\\one-red-node.cdr",
+    "source_sha256": "b72317e3837d73a73e4ebeb93b4e40591d95bf9c6a77127e32ec35527981d2d1",
+    "bytes": 3758,
+    "payload_sha256": "ba48bd4939f4ff2cc1d2bc85e2c50296075fd0f99d9e0f19b2dc585602f980a6",
+    "mesh_header_bytes": 16,
+    "spline_version_and_count_bytes": 8,
+    "spline_tail_bytes": 12,
+    "matrix_offset": 2746,
+    "matrix": [
+      1.0,
+      0.0,
+      -500100.0,
+      0.0,
+      1.0,
+      -300287.0
+    ]
+  },
+  {
+    "label": "node-alpha",
+    "source": "output\\full-tooling\\mesh-native-ui-f025a705\\one-red-node-alpha35.cdr",
+    "source_sha256": "a9301d9165b1c5ee0c84083a7f915d273553d2ba73405917b545050934190b59",
+    "bytes": 4019,
+    "payload_sha256": "3ae716fbfaa74be0825991e6f408bdb14c39a1f79b2624de0f97d8bd1bf18660",
+    "mesh_header_bytes": 16,
+    "spline_version_and_count_bytes": 8,
+    "spline_tail_bytes": 12,
+    "matrix_offset": 2746,
+    "matrix": [
+      1.0,
+      0.0,
+      -500100.0,
+      0.0,
+      1.0,
+      -300287.0
+    ]
+  },
+  {
+    "label": "node-moved",
+    "source": "output\\full-tooling\\mesh-native-ui-f025a705\\node-moved.cdr",
+    "source_sha256": "b3dfbf9d7343b4eaa20c331849582d26cde1966b1d4142e6f719e3e33df1a25c",
+    "bytes": 4019,
+    "payload_sha256": "aaf4f568c319c5026407e0e13ef9d3e72e18b13a592a9564552886baef8ae15c",
+    "mesh_header_bytes": 16,
+    "spline_version_and_count_bytes": 8,
+    "spline_tail_bytes": 12,
+    "matrix_offset": 2746,
+    "matrix": [
+      1.0,
+      0.0,
+      -500100.0,
+      0.0,
+      1.0,
+      -300287.0
+    ]
+  }
+]

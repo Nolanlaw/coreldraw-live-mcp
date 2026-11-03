@@ -2,6 +2,10 @@
 
 import os
 import tempfile
+import csv
+from pathlib import Path
+from string import Formatter
+import uuid
 
 from core.connection import get_connection
 from core.models import ToolResult
@@ -9,6 +13,8 @@ from core.models import ToolResult
 
 def read_excel_data(path: str, sheet: int = 0, has_header: bool = True) -> ToolResult:
     """读取 Excel 数据源，返回行数据列表。sheet 为工作表索引（0-based）。"""
+    if Path(path).suffix.lower()=='.csv':
+        return _read_csv_data(path,has_header)
     try:
         import pandas as pd
     except ImportError:
@@ -57,87 +63,78 @@ def read_excel_data(path: str, sheet: int = 0, has_header: bool = True) -> ToolR
         return ToolResult.fail(f"读取 Excel 失败: {e}")
 
 
+def _read_csv_data(path,has_header):
+    """Use stdlib CSV text values; never infer identifiers as numbers."""
+    try:
+        with Path(path).open(encoding='utf-8-sig',newline='') as stream:
+            rows=[row for row in csv.reader(stream,strict=True) if row]
+        if not rows:raise ValueError('CSV contains no rows')
+        columns=rows.pop(0) if has_header else [f'col_{i}' for i in range(len(rows[0]))]
+        if any(not value.strip() for value in columns) or len(set(columns))!=len(columns):
+            raise ValueError('CSV needs distinct nonblank column names')
+        if any(len(row)!=len(columns) for row in rows):raise ValueError('CSV row length differs from its header')
+        records=[dict(zip(columns,row)) for row in rows]
+        return ToolResult.ok('CSV read without type inference',path=path,sheet=0,total=len(records),
+            records=records,columns=columns)
+    except Exception as exc:return ToolResult.fail(str(exc),code='DATA_SOURCE_FAILED')
+
+
+def _legacy_variants(template_path,records,names,output_dir):
+    """Compatibility adapter; native work belongs to the verified modern pipeline."""
+    from tools import data_merge_live
+    try:
+        if not records or len(records)!=len(names):raise ValueError('Every data record needs an output name')
+        columns=list(records[0])
+        if not columns or any(set(row)!=set(columns) for row in records):
+            raise ValueError('Data records must use the same nonempty columns')
+        output=Path(output_dir).expanduser().resolve()
+        data_merge_live.live._validated_destination(str(output/'merge-input-path.cdr'),suffixes={'.cdr'},overwrite=True)
+        output.mkdir(parents=True,exist_ok=True)
+        task_id='legacy-'+uuid.uuid4().hex
+        source_dir=output/('.coreldraw-'+task_id+'-input');source_dir.mkdir()
+        source=source_dir/'records.csv';filename_column='__coreldraw_filename__'
+        while filename_column in columns: filename_column += '_'
+        with source.open('x',encoding='utf-8-sig',newline='') as stream:
+            writer=csv.DictWriter(stream,fieldnames=[*columns,filename_column]);writer.writeheader()
+            for row,name in zip(records,names):
+                writer.writerow({**{key:'' if value is None else str(value) for key,value in row.items()},filename_column:name})
+        field_map={key:[{'page_index':1,'target':key}] for key in columns}
+        template=str(Path(template_path).expanduser().resolve())
+        planned=data_merge_live.plan_data_merge(template,str(source),field_map,filename_column)
+        if not planned.success:return planned
+        result=data_merge_live.merge_csv_records(template_path=template,data_path=str(source),field_map=field_map,
+            filename_column=filename_column,output_dir=str(output),request_id=task_id,
+            expected_template_sha256=planned.data['template_sha256'],expected_data_sha256=planned.data['data_sha256'])
+        if result.success:result.data.update(merge_input_csv=str(source),request_id=task_id,template=template)
+        return result
+    except Exception as exc:return ToolResult.fail(str(exc),code='LEGACY_DATA_MERGE_FAILED')
+
+
 def merge_record(template_path: str, data: dict, output_path: str) -> ToolResult:
-    """单条数据合并：打开模板，按 data 字典替换占位符，保存到 output_path。data key 对应占位符名称。"""
-    conn = get_connection()
-    if not conn.status.connected:
-        return ToolResult.fail("CorelDRAW 未连接")
-
-    def _merge():
-        doc = conn.app.OpenDocument(template_path)
-        page = doc.ActivePage
-        replaced = {}
-        for key, value in data.items():
-            try:
-                shapes = page.Shapes
-                for s in shapes:
-                    try:
-                        if s.Type == 3 and s.Name == key:  # cdrTextShape
-                            s.Text.Story = str(value)
-                            replaced[key] = str(value)[:30]
-                            break
-                    except Exception:
-                        continue
-            except Exception:
-                pass
-        dirpath = os.path.dirname(output_path)
-        if dirpath:
-            os.makedirs(dirpath, exist_ok=True)
-        doc.SaveAs(output_path)
-        doc.Close()
-        return {"template": template_path, "output": output_path, "replaced": replaced}
-
-    result = conn.safe_call(_merge)
-    if result["success"]:
-        cnt = len(result["result"]["replaced"])
-        return ToolResult.ok(f"合并完成: {cnt} 处替换 → {output_path}", **result["result"])
-    return ToolResult.fail(result.get("error", "数据合并失败"))
+    """Replace exact named first-page text through bound operations; retain editable CDR."""
+    path=Path(output_path).expanduser().resolve()
+    if path.suffix.lower()!='.cdr':return ToolResult.fail('output_path must end with .cdr')
+    result=_legacy_variants(template_path,[data],[path.name],str(path.parent))
+    if result.success:result.data.update(output=str(path),replaced={key:str(value)[:30] for key,value in data.items()})
+    return result
 
 
 def batch_merge(template_path: str, data_path: str, output_dir: str, naming_pattern: str = "{room}") -> ToolResult:
-    """批量数据合并：从 Excel 读取数据，逐条生成文件。naming_pattern 支持 {col_name} 占位符。"""
-    from core.connection import get_connection
-
-    conn = get_connection()
-    if not conn.status.connected:
-        return ToolResult.fail("CorelDRAW 未连接")
-
-    # 先读取数据
-    read_result = read_excel_data(data_path)
-    if not read_result.success:
-        return ToolResult.fail(read_result.error or "读取数据源失败")
-
-    records = read_result.data["records"]
-    os.makedirs(output_dir, exist_ok=True)
-    results = []
-
-    for i, record in enumerate(records):
-        try:
-            filename = naming_pattern
-            for key, value in record.items():
-                filename = filename.replace("{" + key + "}", str(value))
-            filename = filename.format(**record) if "{" in filename else filename
-        except Exception:
-            filename = f"output_{i:03d}"
-        output_path = os.path.join(output_dir, f"{filename}.cdr")
-
-        merge_result = merge_record(template_path, record, output_path)
-        results.append({
-            "index": i,
-            "filename": f"{filename}.cdr",
-            "success": merge_result.success,
-            "error": merge_result.error if not merge_result.success else "",
-        })
-
-    succeeded = sum(1 for r in results if r["success"])
-    return ToolResult.ok(
-        f"批量合并完成: {succeeded}/{len(results)} 成功",
-        output_dir=output_dir,
-        total=len(results),
-        succeeded=succeeded,
-        failed=len(results) - succeeded,
-        results=results,
-    )
+    """Compatibility CSV/Excel adapter, with strict naming and per-file native verification."""
+    read=read_excel_data(data_path)
+    if not read.success:return read
+    records=read.data['records'];columns=read.data['columns']
+    try:
+        for _,field,spec,conversion in Formatter().parse(naming_pattern):
+            if field is not None and (field not in columns or spec or conversion):
+                raise ValueError('naming_pattern supports only exact column placeholders such as {room}')
+        names=[naming_pattern.format_map({key:'' if value is None else str(value) for key,value in row.items()}) for row in records]
+    except Exception as exc:return ToolResult.fail(str(exc),code='DATA_MERGE_NAMING_FAILED')
+    result=_legacy_variants(template_path,records,names,output_dir)
+    if result.success:result.data.update(total=len(records),succeeded=len(records),failed=0,
+        source_data_path=str(Path(data_path).resolve()),results=[{'index':i,'filename':Path(row['path']).name,
+        'success':True,'error':''} for i,row in enumerate(result.data['outputs'])])
+    return result
 
 
 def generate_barcode(barcode_type: str, data: str, x: float, y: float, width: float, height: float) -> ToolResult:

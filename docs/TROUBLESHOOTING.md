@@ -1,5 +1,21 @@
 # Troubleshooting
 
+## Optional image OCR
+
+The default installation includes raster-region analysis. To enable the optional
+RapidOCR v6 engine in this project environment, run from the extracted folder:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -c requirements-tested.lock rapidocr==3.10.0 onnxruntime==1.30.0 shapely==2.1.2 omegaconf==2.4.0
+```
+
+The engine also needs compatible `PP-OCRv6_det_small.onnx`,
+`PP-OCRv6_rec_small.onnx` and `ch_ppocr_mobile_v2.0_cls_mobile.onnx` model files
+in `.venv/Lib/site-packages/rapidocr/models/`. The bridge does not download model
+files itself. `analyze_reference_image` defaults to RapidOCR v6; set `engine` to
+`none` for raster-region analysis without OCR. OCR is separate from
+client-provided image understanding and native PowerTRACE.
+
 Run Doctor.cmd first. The diagnostic is read-only and does not launch CorelDRAW.
 
 | Symptom | Action |

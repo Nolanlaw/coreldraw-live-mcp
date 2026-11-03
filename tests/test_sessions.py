@@ -157,7 +157,7 @@ class SessionTests(unittest.TestCase):
         )
         return document, connection, manager, session
 
-    def test_empty_failed_mutation_closes_group_without_undoing_human_work(self):
+    def test_empty_failed_mutation_consumes_only_its_owned_empty_native_group(self):
         document, connection, manager, session = self.manager_for_document()
         original = sessions.get_connection
         sessions.get_connection = lambda: connection
@@ -171,8 +171,35 @@ class SessionTests(unittest.TestCase):
                 )
             self.assertEqual(document.begin_calls, 1)
             self.assertEqual(document.end_calls, 1)
-            self.assertEqual(document.undo_calls, 0)
+            self.assertEqual(document.undo_calls, 1)
+            self.assertEqual(document.ActivePage.Shapes.values[0].PositionX, 10.0)
             self.assertEqual(session.revision, 0)
+        finally:
+            sessions.get_connection = original
+
+    def test_successful_unchanged_group_stays_in_sync_with_native_undo_and_redo(self):
+        document, connection, manager, session = self.manager_for_document()
+        document.redo_calls = 0
+        def redo():
+            document.redo_calls += 1
+        document.Redo = redo
+        original = sessions.get_connection
+        sessions.get_connection = lambda: connection
+        try:
+            result = manager.execute(session.session_id, lambda doc: None,
+                mutation=True, expected_revision=0)
+            self.assertEqual(result['verification']['before'], result['verification']['after'])
+            self.assertEqual(len(manager._undo[session.session_id]), 1)
+            manager.undo(session.session_id)
+            self.assertEqual(document.undo_calls, 1)
+            self.assertEqual(len(manager._undo[session.session_id]), 0)
+            self.assertEqual(len(manager._redo[session.session_id]), 1)
+            manager.undo(session.session_id, redo=True)
+            self.assertEqual(document.redo_calls, 1)
+            self.assertEqual(len(manager._undo[session.session_id]), 1)
+            self.assertEqual(session.revision, 3)
+            self.assertFalse(session.recovery_required)
+            self.assertEqual(document.ActivePage.Shapes.values[0].PositionX, 10.0)
         finally:
             sessions.get_connection = original
 

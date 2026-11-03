@@ -20,6 +20,8 @@ focused change while keeping text, curves, layers, and connectors editable.
 > This is a source preview tested on Windows x64, Python 3.12 x64 and
 > CorelDRAW 2019 x64 (21.0.0.593). Other CorelDRAW versions need separate
 > compatibility testing. The client supplies the AI model and image understanding.
+> CorelDRAW 2019 cannot safely save some supplementary-plane Unicode characters;
+> the bridge rejects unsupported text instead of silently changing it.
 
 ![An editable geological schematic created in CorelDRAW](examples/section-preview.svg)
 
@@ -30,6 +32,10 @@ objects and saves an editable CDR, checkpoint, SVG, PDF and process replay.*
 
 - **Create and edit native objects:** shapes, Bézier curves, artistic text,
   layers, groups and bound connectors remain in the CDR.
+- **Manage pages and layout:** duplicate, delete and reorder pages; format
+  native tables and paragraph bullets or drop caps.
+- **Draw from geological data:** create editable rose, stratigraphic, REE,
+  spider and stereonet diagrams; see the [geology guide](docs/GEOLOGY.md).
 - **Use a bitmap reference:** import a local image and invoke CorelDRAW's
   native PowerTRACE to produce editable curves while retaining the bitmap.
 - **Organize and combine:** move top-level objects or groups between layers and
@@ -56,6 +62,9 @@ objects and saves an editable CDR, checkpoint, SVG, PDF and process replay.*
 Download the repository or clone it with an account that has access, then open
 the folder on the CorelDRAW computer. The repository contains source and bundled
 workspace assets; dependencies are installed into its own `.venv`.
+Raster region analysis and barcode generation are included in the tested install.
+The optional RapidOCR engine and its ONNX model files are separate; see
+[troubleshooting](docs/TROUBLESHOOTING.md#optional-image-ocr).
 
 ### 2. Install and start
 
@@ -133,18 +142,21 @@ open. The normal installer creates no startup task. See
 
 ## Scope and validation
 
-Version **0.4.2+local2019** exposes 26 MCP tools. Local CorelDRAW 2019 checks
-covered mixed-style text edits, moving a group, PNG/JPEG import, line-art tracing,
-and vector union/intersection/subtraction. A fresh Codex session opened an existing
-CDR; an isolated DSH session edited and saved a native test document. The source
-tests passed 81 tests and 7 subtests. BMP/TIFF import and other trace presets were
-not separately exercised in this increment.
+Version **0.5.0+local2019** exposes 34 MCP tools. Local CorelDRAW 2019 checks
+covered page lifecycle operations, formatted tables, paragraph effects and five
+editable geological diagram types, including native save/reopen and previews.
+The source suite passed 1,469 tests and 7 subtests with the local OCR test
+dependencies and models installed. Codex and DSH were exercised
+against the shared MCP bridge, including native editing in earlier client runs;
+the new geology tools were checked through actual MCP calls, without a new
+end-to-end model run in each client. [Validation details](docs/RELEASE_VALIDATION.md)
 
 Earlier acceptance also covered a complete 33-object native demo, a 2,637-object
 public complex figure, real Codex and DSH sessions, and a fresh source install in
 a path containing Chinese, spaces and an apostrophe. Those earlier results are
 historical and are not a substitute for validating other environments.
-[Validation details](docs/RELEASE_VALIDATION.md)
+The optional host-bound CPG style-read accelerator is not included in this source
+package; the standard COM reader is used when it is absent and may be slower.
 
 The bridge applies typed operations against a bound document and checks the
 result. Unknown outcomes must be reconciled using the same request ID before
@@ -177,4 +189,6 @@ Inline image feedback adapts the Apache-2.0 approach of
 [Anhfurev/coreldraw-mcp](https://github.com/Anhfurev/coreldraw-mcp). The
 workspace includes the official MCP SDK, Vivus and DOMPurify; their notices
 and the exact JavaScript lock are in [server/ui](server/ui/).
+Geological reference compositions and stereonet math use pyrolite and
+mplstereonet respectively; their MIT licenses and provenance are included.
 CorelDRAW, Python, fonts and AI credentials are supplied separately.

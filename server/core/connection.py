@@ -5,9 +5,21 @@ import queue
 import threading
 import time
 import logging
+import math
 from typing import Optional, Callable, Any
 from dataclasses import dataclass
 from core.constants import load_from_application
+
+
+def operation_timeout(value=None):
+    """Bounded native wait budget; timeout never cancels or replays a COM write."""
+    candidate=os.environ.get('COREL_OPERATION_TIMEOUT_SECONDS','900') if value is None else value
+    try:seconds=float(candidate)
+    except (TypeError,ValueError):
+        raise ValueError('Operation timeout must be finite, positive and at most 1800 seconds') from None
+    if isinstance(candidate,bool) or not math.isfinite(seconds) or not 0<seconds<=1800:
+        raise ValueError('Operation timeout must be finite, positive and at most 1800 seconds')
+    return seconds
 
 if sys.platform == "win32":
     import win32com.client
@@ -125,6 +137,8 @@ class CorelDrawConnection:
         self.config = config or ConnectionConfig()
         self._app = None
         self._writer_mutex = None
+        self.native_style_reader = None
+        self.native_style_reader_status = {"status": "not_connected"}
         self._status = ConnectionStatus()
         self._com_thread = _COMThread()
         self._com_thread.start()
@@ -146,14 +160,20 @@ class CorelDrawConnection:
         def _do_connect():
             try:
                 app = win32com.client.GetActiveObject(self.config.app_name)
-            except Exception:
-                if self.config.attach_policy == "existing_only":
-                    raise RuntimeError(
-                        "No running CorelDRAW instance was found. Start CorelDRAW "
-                        "first or set COREL_ATTACH_POLICY=attach_or_launch."
-                    )
-                app = win32com.client.Dispatch(self.config.app_name)
-                app.Visible = self.config.visible
+            except Exception as active_error:
+                try:
+                    from core.native_style_reader import get_native_application
+                    app = get_native_application(self.config.app_name)
+                except Exception as native_error:
+                    if self.config.attach_policy == "existing_only":
+                        raise RuntimeError(
+                            "Could not attach to existing CorelDRAW. Active-object lookup: "
+                            f"{active_error}; native host lookup: {native_error}. "
+                            "Start CorelDRAW with the native attachment addon, or explicitly "
+                            "set COREL_ATTACH_POLICY=attach_or_launch."
+                        ) from native_error
+                    app = win32com.client.Dispatch(self.config.app_name)
+                    app.Visible = self.config.visible
             # Generate the installed interface signatures. Optional COM struct
             # parameters cannot safely be marshalled as arbitrary Python None.
             app = win32com.client.gencache.EnsureDispatch(app)
@@ -169,6 +189,8 @@ class CorelDrawConnection:
                     mutex.Close()
                     raise RuntimeError("Another bridge already owns this CorelDRAW writer queue")
                 self._writer_mutex = mutex
+            from core.native_style_reader import bind_native_reader
+            self.native_style_reader, self.native_style_reader_status = bind_native_reader(app)
             return app, f"pid:{pid}/hwnd:{handle}"
 
         try:
@@ -183,6 +205,8 @@ class CorelDrawConnection:
     def disconnect(self) -> None:
         # Release COM reference without calling Quit() — user owns CorelDRAW lifecycle.
         def _release():
+            self.native_style_reader = None
+            self.native_style_reader_status = {"status": "not_connected"}
             self._app = None
             if self._writer_mutex is not None:
                 import win32event

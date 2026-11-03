@@ -14,7 +14,7 @@ def render_config(root, python):
         "command = " + quote(python),
         "args = " + json.dumps(args, ensure_ascii=False),
         "cwd = " + quote(root),
-        "startup_timeout_sec = 30", "tool_timeout_sec = 330", "",
+        "startup_timeout_sec = 30", "tool_timeout_sec = 1830", "",
         "[mcp_servers.coreldraw_local.env]",
         'PYTHONIOENCODING = "utf-8"',
         'COREL_CORELDRAW_APP_NAME = "CorelDRAW.Application.21"',

@@ -1,0 +1,21 @@
+{
+  "package": "mplstereonet",
+  "repository": "https://github.com/joferkington/mplstereonet",
+  "commit": "b34d83edc34a690744115f4f2cf5a2412900c074",
+  "license": "MIT",
+  "retrieved_utc": "2026-11-03T12:47:43.518Z",
+  "files": [
+    {
+      "url": "https://raw.githubusercontent.com/joferkington/mplstereonet/b34d83edc34a690744115f4f2cf5a2412900c074/mplstereonet/stereonet_math.py",
+      "path": "server/core/vendor/mplstereonet_math.py",
+      "bytes": 26083,
+      "sha256": "2fe00fa1276442c53d6264741bb9c5ecadc7a727083e4747be94507450ab06d2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joferkington/mplstereonet/b34d83edc34a690744115f4f2cf5a2412900c074/LICENSE",
+      "path": "server/core/vendor/mplstereonet-LICENSE.txt",
+      "bytes": 1068,
+      "sha256": "08df64660f644d6144851e1becd59c27ffbe566a93b374b95baf7e8fc59d643c"
+    }
+  ]
+}

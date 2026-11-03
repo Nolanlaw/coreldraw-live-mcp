@@ -1,0 +1,218 @@
+{
+  "strategy": "duplicate_convert_replace",
+  "outline_override_before": [
+    "overprint",
+    "angle",
+    "matrix",
+    "dashDotSpec",
+    "width",
+    "screenSpec",
+    "leftArrowAttributes",
+    "dashAdjust",
+    "joinType",
+    "miterLimit",
+    "leftArrow",
+    "rightArrow",
+    "overlapArrow",
+    "scaleWithObject",
+    "color",
+    "shareArrow",
+    "rightArrowAttributes",
+    "behindFill",
+    "aspect",
+    "dotLength",
+    "endCaps",
+    "justification"
+  ],
+  "old_id": "4",
+  "new_id": "5",
+  "before_shape": {
+    "shape_id": "4",
+    "name": "",
+    "type": "bitmap",
+    "native_type": 5,
+    "page": 1,
+    "layer": "图层 1",
+    "parent_path": [],
+    "bounds": {
+      "x": 9.9,
+      "y": 196.9,
+      "width": 30.2,
+      "height": 30.2
+    },
+    "locked": false,
+    "rotation_degrees": 0,
+    "fill": {
+      "type": 0,
+      "color": {
+        "Type": 0,
+        "Name": "unnamed color"
+      }
+    },
+    "outline": {
+      "type": 0,
+      "width_mm": 0,
+      "color": {
+        "Type": 0,
+        "Name": "unnamed color"
+      }
+    },
+    "bitmap": {
+      "mode": "rgb",
+      "mode_code": 4,
+      "native_image_type": 4,
+      "bits_per_pixel": 24,
+      "pixel_width": 119,
+      "pixel_height": 119,
+      "dpi_x": 100,
+      "dpi_y": 100,
+      "transparent": false,
+      "cropped": false,
+      "crop_envelope_modified": false,
+      "content_digest": "e9196c757bcda414bfbbdc38c5d0ca868dff6a633ab5e973e9909c6c7358dd93",
+      "content_digest_format": "native_pixels_palette_alpha_v2",
+      "crop_curve": {
+        "format": "corel_curve_elements_mm_v1",
+        "elements": 5,
+        "sha256": "bf1c2ef253579732bd23118c2b43134d4190acc148af2f201abf59b109a73d69"
+      },
+      "source_frame": {
+        "format": "corel_curve_elements_mm_v1",
+        "elements": 5,
+        "sha256": "bf1c2ef253579732bd23118c2b43134d4190acc148af2f201abf59b109a73d69"
+      }
+    },
+    "native_styles": {
+      "fill": {
+        "type": "0",
+        "overprint": "0",
+        "winding": "0"
+      },
+      "outline": {
+        "overprint": "0",
+        "angle": "0",
+        "matrix": "1,0,0,0,1,0",
+        "dashDotSpec": "0",
+        "width": "0",
+        "screenSpec": "0,0,45000000,60,0",
+        "leftArrowAttributes": "0|0|0|0|0|0|0",
+        "dashAdjust": "0",
+        "joinType": "0",
+        "miterLimit": "5",
+        "leftArrow": "|0",
+        "rightArrow": "|0",
+        "overlapArrow": "0",
+        "scaleWithObject": "0",
+        "color": "RGB255,USER,0,0,0,100,00000000-0000-0000-0000-000000000000",
+        "shareArrow": "0",
+        "rightArrowAttributes": "0|0|0|0|0|0|0",
+        "behindFill": "0",
+        "aspect": "100",
+        "dotLength": "0",
+        "endCaps": "0",
+        "justification": "0"
+      }
+    }
+  },
+  "after_shape": {
+    "shape_id": "5",
+    "name": "",
+    "type": "bitmap",
+    "native_type": 5,
+    "page": 1,
+    "layer": "图层 1",
+    "parent_path": [],
+    "bounds": {
+      "x": 9.9,
+      "y": 196.9,
+      "width": 30.2,
+      "height": 30.2
+    },
+    "locked": false,
+    "rotation_degrees": 0,
+    "fill": {
+      "type": 1,
+      "color": {
+        "Type": 2,
+        "Name": "白",
+        "CMYKCyan": 0,
+        "CMYKMagenta": 0,
+        "CMYKYellow": 0,
+        "CMYKBlack": 0
+      }
+    },
+    "outline": {
+      "type": 1,
+      "width_mm": 0.005,
+      "color": {
+        "Type": 2,
+        "Name": "黑",
+        "CMYKCyan": 0,
+        "CMYKMagenta": 0,
+        "CMYKYellow": 0,
+        "CMYKBlack": 100
+      }
+    },
+    "bitmap": {
+      "mode": "black_white",
+      "mode_code": 0,
+      "native_image_type": 0,
+      "bits_per_pixel": 1,
+      "pixel_width": 119,
+      "pixel_height": 119,
+      "dpi_x": 100,
+      "dpi_y": 100,
+      "transparent": false,
+      "cropped": false,
+      "crop_envelope_modified": false,
+      "content_digest": "c6826644ac1f1536ba8a9428fd87eb7cd6b477af67c17cdfb6ee39aa3a128b39",
+      "content_digest_format": "native_pixels_palette_alpha_v2",
+      "crop_curve": {
+        "format": "corel_curve_elements_mm_v1",
+        "elements": 5,
+        "sha256": "bf1c2ef253579732bd23118c2b43134d4190acc148af2f201abf59b109a73d69"
+      },
+      "source_frame": {
+        "format": "corel_curve_elements_mm_v1",
+        "elements": 5,
+        "sha256": "bf1c2ef253579732bd23118c2b43134d4190acc148af2f201abf59b109a73d69"
+      }
+    },
+    "native_styles": {
+      "fill": {
+        "type": "1",
+        "primaryColor": "CMYK,USER,0,0,0,0,100,00000000-0000-0000-0000-000000000000",
+        "overprint": "0",
+        "screenSpec": "0,0,45000000,60,0",
+        "winding": "0"
+      },
+      "outline": {
+        "type": "0",
+        "overprint": "0",
+        "angle": "0",
+        "matrix": "1,0,0,0,1,0",
+        "dashDotSpec": "0",
+        "width": "50",
+        "screenSpec": "0,0,45000000,60,0",
+        "leftArrowAttributes": "0|0|0|0|0|0|0",
+        "dashAdjust": "0",
+        "joinType": "0",
+        "miterLimit": "5",
+        "leftArrow": "|0",
+        "rightArrow": "|0",
+        "overlapArrow": "0",
+        "scaleWithObject": "0",
+        "color": "CMYK,USER,0,0,0,100,100,00000000-0000-0000-0000-000000000000",
+        "shareArrow": "0",
+        "rightArrowAttributes": "0|0|0|0|0|0|0",
+        "behindFill": "0",
+        "aspect": "100",
+        "dotLength": "0",
+        "endCaps": "0",
+        "justification": "0"
+      }
+    }
+  },
+  "undo_difference": [],
+  "redo_difference": []
+}

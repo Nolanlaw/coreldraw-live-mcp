@@ -1,7 +1,7 @@
 # Modified for the CorelDRAW 2019 local fork; see CHANGELOG.md.
 [project]
 name = "coreldraw-live-mcp"
-version = "0.4.2+local2019"
+version = "0.5.0+local2019"
 description = "Safe live CorelDRAW editing through a local MCP server"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -17,17 +17,42 @@ classifiers = [
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastmcp>=2.12.3,<4",
-    "pywin32>=306,<312; sys_platform == 'win32'",
+    "pywin32>=312,<313; sys_platform == 'win32'",
     "pydantic>=2.0.0",
     "pydantic-settings>=2.0.0",
     "loguru>=0.7.0",
     "python-dotenv>=1.0.0",
+    "fonttools>=4.60,<5",
+    "striprtf>=0.0.35,<0.1",
+    "numpy==2.2.6",
+    "Pillow>=10.0.0",
+    "rasterio==1.5.2",
+    "shapely==2.1.2",
+    "qrcode>=8.2,<9",
+    "python-barcode>=0.16.1,<0.17",
 ]
 
 [project.optional-dependencies]
 dev = [
     "ruff",
     "pytest",
+    "zxing-cpp>=3.1,<4",
+]
+codes = [
+    "qrcode>=8.2,<9",
+    "python-barcode>=0.16.1,<0.17",
+]
+reconstruction = [
+    "numpy==2.2.6",
+    "rasterio==1.5.2",
+    "rapidocr==3.10.0",
+    "onnxruntime==1.30.0",
+    "shapely==2.1.2",
+    "omegaconf==2.4.0",
+]
+reconstruction_compare = [
+    "rapidocr-onnxruntime==1.4.4",
+    "opencv-python==5.0.0.93",
 ]
 agent = [
     "anthropic>=0.40.0",
@@ -73,3 +98,4 @@ select = ["F821", "F823", "B023"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["server"]

@@ -2,7 +2,7 @@
 
 from typing import Optional, List, Literal, Dict, Any
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
 
 
 # ========== 枚举定义 ==========
@@ -279,6 +279,17 @@ class BarcodeSpec(BaseModel):
 # ========== 工具返回结果模型 ==========
 
 
+def _wire_json_value(value: Any) -> Any:
+    """DSH rejects signed zero; preserve native records and all nonzero values."""
+    if isinstance(value, float) and value == 0:
+        return 0.0
+    if isinstance(value, dict):
+        return {key: _wire_json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_wire_json_value(item) for item in value]
+    return value
+
+
 class ToolResult(BaseModel):
     success: bool
     message: Optional[str] = None
@@ -288,6 +299,10 @@ class ToolResult(BaseModel):
     retryable: bool = False
     warnings: List[Dict[str, Any]] = Field(default_factory=list)
     details: Optional[Dict[str, Any]] = None
+
+    @field_serializer("data", "details", "warnings", when_used="json")
+    def wire_payload(self, value):
+        return _wire_json_value(value)
 
     @classmethod
     def ok(cls, msg: Optional[str] = None, **data) -> "ToolResult":
