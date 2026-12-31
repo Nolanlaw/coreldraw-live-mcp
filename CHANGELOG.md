@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 (2026-12-31)
+
+**English**
+
+- Installs with one command, without a source checkout or edited paths. Running `coreldraw-live-mcp` prints how to connect Claude, Codex and other apps.
+- CDR files, PDFs and pictures can be saved to any folder you name. Checkpoints and the edit history survive an update.
+- An optional component reads text in pictures.
+- Errors name the argument that is wrong and how to correct it.
+- The code is split into smaller modules, with more tests.
+- New READMEs in Chinese and English with pictures and troubleshooting.
+
+**中文**
+
+- 一条命令就能安装，不用下载源码或修改配置路径。运行 `coreldraw-live-mcp` 会直接给出接入 Claude、Codex 等软件的命令。
+- CDR、PDF 和图片可以保存到你指定的任何文件夹。更新以后，存档点和操作记录都还在。
+- 可以加装组件来读取图片里的文字。
+- 参数填错时会说明是哪一项、该怎么改。
+- 内部代码按功能拆分成小模块，补充了测试。
+- 重写中英文说明，配上效果图和常见问题。
+
 ## 0.5.0+local2019 — native tooling expansion (2026-11-04)
 
 - Add editable native page duplication, deletion and reordering, including
@@ -36,8 +56,7 @@
   compatibility options. Validate real 3 mm PDF boxes, Unicode/font embedding
   and the CMYK output intent independently; do not imply certified preflight.
 - Run real Codex CLI and isolated native DSH model clients through save/reopen
-  and inline previews. Keep the full tooling goal and large-document acceptance
-  explicit in docs/research/coreldraw-full-tooling-20261031/REPORT.md.
+  and inline previews.
 - Reuse complete transaction snapshots for bounded inspection, validation and
   fingerprints; share one request-local shape index and verify native undo/redo
   with two complete reads. Failed postflight validation restores the owned group.

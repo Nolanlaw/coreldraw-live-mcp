@@ -26,7 +26,7 @@ def canonical_definition_shapes(shapes):
 
 def read_symbol_content(doc, roots, *, page_proof=False,style_names=None):
     """Read full master-relative geometry and optionally bind it to page state."""
-    from core.operations import inspect_document_raw
+    from core.ops.snapshot import inspect_document_raw
     roots = list(roots)
     if not roots:
         raise RuntimeError('SYMBOL_READBACK_FAILED: master editing layer is empty')
@@ -55,7 +55,7 @@ def complete_content_proofs(doc, operations, results,*,style_names=None):
     or activating it inside a native command group corrupts v21 undo history.
     """
     if not any(op['op'].startswith('symbol.') or op['op']=='shape.step_repeat' for op in operations):return
-    from core.operations import ShapeIndex
+    from core.ops.index import ShapeIndex
     index=ShapeIndex(doc.ActivePage)
     for op,row in zip(operations,results):
         if op['op'].startswith('symbol.'):

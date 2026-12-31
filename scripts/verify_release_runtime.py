@@ -4,12 +4,93 @@ import asyncio
 import base64
 import hashlib
 import json
+import os
+import subprocess
 import sys
 import uuid
 from pathlib import Path
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+TEXT_URI = "coreldraw://docs/operations/text.create_artistic"
+
+
+def check_catalog(tools, operation):
+    by_name = {tool["name"]: tool["inputSchema"] for tool in tools}
+    if len(tools) != 34 or len(by_name) != 34:
+        raise ValueError("Expected 34 distinct compact tools")
+    schema = by_name["apply_operations"]
+    if "request_id" not in schema["required"]:
+        raise ValueError("apply_operations must require request_id")
+    ops = schema["properties"]["operations"]["items"]["properties"]["op"]["enum"]
+    if len(ops) != 147 or len(set(ops)) != 147 or "text.create_artistic" not in ops:
+        raise ValueError("Expected 147 distinct operation names")
+    if "fallback_font_family" not in operation["properties"]:
+        raise ValueError(f"Missing fallback_font_family in {TEXT_URI}")
+
+
+def _offline_exchange(project):
+    # The ZIP has no installed environment yet. -I -S excludes user and system
+    # packages, PYTHONPATH and the caller's working directory from import lookup.
+    script = project / "server" / "server.py"
+    if not script.is_file() or not script.resolve().is_relative_to(project):
+        raise ValueError("Expected server/server.py inside the restored project")
+    env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR", "PATH", "TMP", "TEMP")
+           if key in os.environ}
+    env.update(COREL_ATTACH_POLICY="existing_only", COREL_LAZY_CONNECT="1",
+               COREL_TOOL_PROFILE="compact", COREL_FAST_STDIO="1", MCP_TRANSPORT="stdio",
+               PYTHONDONTWRITEBYTECODE="1")
+    requests = [
+        (1, "initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
+                           "clientInfo": {"name": "release-check", "version": "1"}}),
+        (None, "notifications/initialized", {}),
+        (2, "tools/list", {}),
+        (3, "resources/list", {}),
+        (4, "resources/read", {"uri": TEXT_URI}),
+        (5, "tools/call", {"name": "corel_capabilities", "arguments": {}}),
+    ]
+    lines = []
+    for rid, method, params in requests:
+        request = dict(jsonrpc="2.0", method=method, params=params)
+        if rid is not None:
+            request["id"] = rid
+        lines.append(json.dumps(request).encode() + b"\n")
+    child = subprocess.run(
+        [sys.executable, "-s", "-B", "-X", "utf8", "-I", "-S", str(script), "--transport", "stdio"],
+        cwd=project, env=env, input=b"".join(lines), capture_output=True, timeout=30,
+    )
+    if child.returncode or child.stderr:
+        raise RuntimeError(f"Isolated stdio exited {child.returncode}: {child.stderr.decode(errors='replace')}")
+    replies = [json.loads(line) for line in child.stdout.splitlines()]
+    if [r.get("id") for r in replies] != [1, 2, 3, 4, 5]:
+        raise ValueError("Missing or unexpected discovery responses")
+    for reply in replies:
+        if reply.get("jsonrpc") != "2.0" or "error" in reply or "result" not in reply:
+            raise ValueError(f"Invalid discovery response for id {reply['id']}")
+    return [r["result"] for r in replies]
+
+
+def verify_discovery(project):
+    hello, listed, resources, docs, call = _offline_exchange(project)
+    if hello["serverInfo"]["name"] != "coreldraw-live" or hello["protocolVersion"] != "2025-11-25":
+        raise ValueError("Unexpected initialize result")
+    tools = listed["tools"]
+    entries = resources["resources"]
+    uris = {"coreldraw://docs/tools/" + tool["name"] for tool in tools}
+    if len(entries) != 34 or {r["uri"] for r in entries} != uris:
+        raise ValueError("Expected one documentation resource per compact tool")
+    resource, = docs["contents"]
+    if resource["uri"] != TEXT_URI:
+        raise ValueError("Wrong operation documentation returned")
+    check_catalog(tools, json.loads(resource["text"]))
+    payload = call["structuredContent"]
+    if call["isError"] or not payload["success"] or json.loads(call["content"][0]["text"]) != payload:
+        raise ValueError("Offline corel_capabilities failed")
+    data = payload["data"]
+    if data["tool_count"] != 34 or data["operation_count"] != 147:
+        raise ValueError("Offline capabilities disagree with the catalog")
+    return dict(status="passed", discovery_only=True, project=str(project), python=sys.version.split()[0],
+                isolated_environment_verified=True, isolation="stdlib-only (-I -S)", stderr_bytes=0,
+                tool_count=len(tools), operation_count=data["operation_count"], resource_count=len(entries),
+                operation_resource=TEXT_URI, offline_capabilities=True)
 
 
 def decode(result):
@@ -26,6 +107,10 @@ def decode(result):
 async def verify(project, evidence, report):
     import fastmcp
     import mcp
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+    from pydantic import AnyUrl
+
     assert Path(sys.prefix).resolve() == (project / ".venv").resolve()
     assert Path(fastmcp.__file__).resolve().is_relative_to(project / ".venv")
     assert Path(mcp.__file__).resolve().is_relative_to(project / ".venv")
@@ -33,16 +118,16 @@ async def verify(project, evidence, report):
     mother = project / "output" / "release-native-check.cdr"
     report["owned_document_path"] = str(mother)
     parameters = StdioServerParameters(command=sys.executable,
-        args=["-X","utf8",str(project/"server"/"server.py"),"--transport","stdio"],cwd=str(project),
+        args=["-s","-B","-X","utf8",str(project/"server"/"server.py"),"--transport","stdio"],cwd=str(project),
         env={"PYTHONIOENCODING":"utf-8","COREL_CORELDRAW_APP_NAME":"CorelDRAW.Application.21",
-             "COREL_ATTACH_POLICY":"attach_or_launch","COREL_TOOL_PROFILE":"compact"})
+             "COREL_ATTACH_POLICY":"attach_or_launch","COREL_TOOL_PROFILE":"compact","COREL_FAST_STDIO":"1"})
     async with stdio_client(parameters) as (read,write):
         async with ClientSession(read,write) as client:
             await client.initialize()
             tools=(await client.list_tools()).tools
-            assert len(tools)==34
-            schema=next(tool.inputSchema for tool in tools if tool.name=="apply_operations")
-            assert "request_id" in schema["required"] and "fallback_font_family" in json.dumps(schema)
+            docs = await client.read_resource(AnyUrl(TEXT_URI))
+            check_catalog([{"name": tool.name, "inputSchema": tool.inputSchema} for tool in tools],
+                          json.loads(docs.contents[0].text))
             status=decode(await client.call_tool("corel_status",{}))
             session=decode(await client.call_tool("create_new_document",{"width_mm":180,"height_mm":120}))
             report["owned_session_id"]=session["session_id"]
@@ -66,7 +151,7 @@ async def verify(project, evidence, report):
             async def select(label=False):
                 # A user selection is simulated in a separate synchronous STA.
                 # Do not import COM into the asyncio/proactor MCP client process.
-                argv=[sys.executable,'-X','faulthandler',str(Path(__file__).resolve()),
+                argv=[sys.executable,'-s','-B','-X','utf8','-X','faulthandler',str(Path(__file__).resolve()),
                       '--selection-doc',session['document_name']]
                 if label:
                     argv.append('--select-label')
@@ -123,7 +208,20 @@ def main():
     parser.add_argument("--evidence",type=Path)
     parser.add_argument('--selection-doc')
     parser.add_argument('--select-label',action='store_true')
+    parser.add_argument("--discovery-only", action="store_true",
+                        help="Verify compact stdio using only the standard library, without CorelDRAW")
     args=parser.parse_args()
+    if args.discovery_only:
+        if args.selection_doc or args.select_label:
+            parser.error("Selection requires the native workflow")
+        project = (args.project or Path(__file__).resolve().parents[1]).resolve()
+        report = verify_discovery(project)
+        if args.evidence:
+            args.evidence.mkdir(parents=True, exist_ok=True)
+            (args.evidence / "release-discovery.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps(report))
+        return
     if args.selection_doc:
         import pythoncom
         pythoncom.CoInitialize()

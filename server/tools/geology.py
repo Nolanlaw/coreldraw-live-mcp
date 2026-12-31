@@ -12,17 +12,7 @@ from core.models import ToolResult
 
 def _analyte(value):
     from core.geology.models import AnalyteValue
-    if not isinstance(value, dict):
-        return AnalyteValue.parse(value)
-    data=dict(value)
-    if 'raw' in data and 'raw_str' not in data:
-        data['raw_str']=data.pop('raw')
-    if 'value' not in data and 'raw_str' in data:
-        result=AnalyteValue.parse(data.pop('raw_str'))
-        if data.keys() - {'unit'}:raise ValueError('Use either raw assay text or explicit assay fields')
-        result.unit=data.get('unit')
-        return result
-    return AnalyteValue(**data)
+    return AnalyteValue.parse(value)
 
 
 def build_plan(data):
@@ -30,21 +20,20 @@ def build_plan(data):
     if not isinstance(data,dict):raise ValueError('Geology input must be a JSON object')
     from core.geology.models import (RoseDiagramConfig,StratigraphicColumnConfig,
         StratigraphicUnit,REESeriesConfig,SampleGeochem,StereonetConfig,StructuralFeature)
-    from core.geology.rose_diagram import build_rose_diagram_plan
-    from core.geology.stratigraphic_column import build_stratigraphic_column_plan
-    from core.geology.ree_series import build_ree_series_plan
-    from core.geology.stereonet import build_stereonet_plan
     kind=data.get('kind');config=data.get('config',{})
     if not isinstance(config,dict):raise ValueError('config must be an object')
     allowed={'kind','config'}
     if kind=='rose':
+        from core.geology.rose_diagram import build_rose_diagram_plan
         allowed.add('azimuths')
         plan=build_rose_diagram_plan(data['azimuths'],RoseDiagramConfig(**config))
     elif kind=='stratigraphic_column':
+        from core.geology.stratigraphic_column import build_stratigraphic_column_plan
         allowed.add('units')
         plan=build_stratigraphic_column_plan([StratigraphicUnit(**u) for u in data['units']],
                                              StratigraphicColumnConfig(**config))
     elif kind in ('ree','spider'):
+        from core.geology.ree_series import build_ree_series_plan
         allowed.add('samples')
         if 'diagram_type' in config and config['diagram_type']!=kind:
             raise ValueError('kind and diagram_type disagree')
@@ -58,6 +47,7 @@ def build_plan(data):
             samples.append(SampleGeochem(**row))
         plan=build_ree_series_plan(samples,REESeriesConfig(**config))
     elif kind=='stereonet':
+        from core.geology.stereonet import build_stereonet_plan
         allowed.add('features')
         plan=build_stereonet_plan([StructuralFeature(**f) for f in data['features']],StereonetConfig(**config))
     else:
@@ -80,12 +70,14 @@ def plan_geological_diagram(source_path: str, destination_path: str, overwrite: 
     features with feature_id, feature_type and RHR strike/dip or trend/plunge.
     The full examples are in docs/GEOLOGY.md. Missing/censored values are
     preserved in metadata; graphics and labels remain editable native objects.
-    Use the returned SHA256 and batch_size with apply_operation_file; page and
-    session selection stay explicit, and creating a plan does not edit CorelDRAW.
+    Pass operations_sha256 and each batch_ranges entry (offset, count) to
+    apply_operation_file in order. batch_size is an upper bound, since a shape
+    and its style stay together. Planning does not edit CorelDRAW.
     """
     written=[]
     try:
         from tools.live import _validated_destination
+        from core.geology.plan_builder import DEFAULT_BATCH_SIZE
         source=Path(source_path).expanduser()
         if not source.is_absolute() or not source.is_file() or source.suffix.lower()!='.json':
             raise ValueError('source_path must be an existing absolute JSON file')
@@ -100,9 +92,15 @@ def plan_geological_diagram(source_path: str, destination_path: str, overwrite: 
         operations=plan.flatten_operations()
         encoded=json.dumps(operations,ensure_ascii=False,indent=2,allow_nan=False).encode('utf8')
         digest=hashlib.sha256(encoded).hexdigest()
+        batch_ranges = []
+        offset = 0
+        for batch in plan.batches:
+            batch_ranges.append({"offset": offset, "count": len(batch)})
+            offset += len(batch)
         metadata={'input_path':str(source.resolve()),'input_sha256':hashlib.sha256(source_bytes).hexdigest(),
             'operations_sha256':digest,'kind':data['kind'],'operation_count':len(operations),
-            'batch_size':200,'description':plan.description,'analysis':plan.metadata}
+            'batch_size':DEFAULT_BATCH_SIZE,'batch_ranges':batch_ranges,
+            'description':plan.description,'analysis':plan.metadata}
         meta_bytes=json.dumps(metadata,ensure_ascii=False,indent=2,allow_nan=False).encode('utf8')
         target.parent.mkdir(parents=True,exist_ok=True)
         # Keep staging alongside the destination; never create a backup on C:.
@@ -129,7 +127,7 @@ def plan_geological_diagram(source_path: str, destination_path: str, overwrite: 
             for path in staging:path.unlink(missing_ok=True)
         return ToolResult.ok('Geological operation plan prepared',operations_path=str(target),
             metadata_path=str(metadata_path),operations_sha256=digest,operation_count=len(operations),
-            batch_size=200,kind=data['kind'],analysis=plan.metadata)
+            batch_size=DEFAULT_BATCH_SIZE,batch_ranges=batch_ranges,kind=data['kind'],analysis=plan.metadata)
     except ImportError as exc:
         return ToolResult.fail('Geological planning requires the project NumPy dependency: '+str(exc),code='GEOLOGY_DEPENDENCY_MISSING')
     except Exception as exc:

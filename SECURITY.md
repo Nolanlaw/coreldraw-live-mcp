@@ -18,6 +18,6 @@ SVG playback uses DOMPurify, a restricted native CSS parser, an opaque-origin if
 and CSP. It is presentation only. Keep dependencies current; a clean audit is a
 point-in-time result, not a guarantee for arbitrary future files or versions.
 
-Use private vulnerability reporting if the future GitHub repository enables it.
-Otherwise ask the maintainer for a private channel without posting the exploit or
-private files. No security contact address is invented by this distribution.
+To report a security problem, use **Security → Report a vulnerability** on GitHub. If
+that button is missing, open an issue that only asks for a private channel, without the
+details or private files.

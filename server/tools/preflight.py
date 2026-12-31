@@ -1,9 +1,10 @@
 """印前质检工具 — 尺寸校验、文字溢出、缺失字体、色彩报告"""
 
+from core.constants import cdr
 from core.connection import get_connection
 from core.models import ToolResult
 
-_CDR_TEXT_SHAPE = 3
+_CDR_TEXT_SHAPE = cdr("cdrTextShape")
 _CDR_PARAGRAPH_TEXT = 1
 _CDR_MILLIMETER = 3
 

@@ -183,17 +183,7 @@ def _verify_control(curve, paths):
             raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: control handles differ")
 
 
-def verify_calligraphic(current, op, receipt, *, expected_fill=None):
-    """Check actual relationships, parameters, path geometry and generated ink."""
-    gid, cid = receipt["group_id"], receipt["control_id"]
-    group, control = current.get(gid, {}), current.get(cid, {})
-    if group.get("native_type") != 18 or control.get("native_type") != 3:
-        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: native group or control type differs")
-    if group.get("parent_path") or control.get("parent_path") or group.get("layer") != control.get("layer"):
-        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: stroke is not on the requested top-level layer")
-    if (op.get("layer") and group.get("layer") != op["layer"]) or (op.get("name") and
-            (group.get("name") != op["name"] or control.get("name") != op["name"] + " control")):
-        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: requested name or layer differs")
+def _verify_stroke_parameters(group, control, gid, cid, op):
     parameters = None
     for shape, role in ((group, "group"), (control, "control")):
         state = shape.get("artistic_media", {})
@@ -208,10 +198,9 @@ def verify_calligraphic(current, op, receipt, *, expected_fill=None):
             or min(delta_angle, 360-delta_angle) > 0.0000011
             or parameters.get("scale_with_object") is not op["scale_with_object"]):
         raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: requested stroke parameters differ")
-    control_curve = control.get("artistic_media", {}).get("control_curve", control.get("curve", []))
-    _verify_control(control_curve, op["paths"])
-    if control.get("fill", {}).get("type") != 0 or control.get("outline", {}).get("type") != 0:
-        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: control curve has unexpected ink")
+
+
+def _verify_stroke_ink(current, group, gid, cid, receipt, op, expected_fill):
     descendants = {key: value for key, value in current.items() if gid in value.get("parent_path", [])}
     if not descendants or set(receipt["created_ids"]) != {gid, cid, *descendants}:
         raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: generated vector scope differs")
@@ -228,3 +217,22 @@ def verify_calligraphic(current, op, receipt, *, expected_fill=None):
                     and [color.get(key) for key in ("RGBRed", "RGBGreen", "RGBBlue")] == list(op["rgb"]))
         if not paint_ok or shape.get("outline", {}).get("type") != 0:
             raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: generated stroke color or outline differs")
+
+
+def verify_calligraphic(current, op, receipt, *, expected_fill=None):
+    """Check actual relationships, parameters, path geometry and generated ink."""
+    gid, cid = receipt["group_id"], receipt["control_id"]
+    group, control = current.get(gid, {}), current.get(cid, {})
+    if group.get("native_type") != 18 or control.get("native_type") != 3:
+        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: native group or control type differs")
+    if group.get("parent_path") or control.get("parent_path") or group.get("layer") != control.get("layer"):
+        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: stroke is not on the requested top-level layer")
+    if (op.get("layer") and group.get("layer") != op["layer"]) or (op.get("name") and
+            (group.get("name") != op["name"] or control.get("name") != op["name"] + " control")):
+        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: requested name or layer differs")
+    _verify_stroke_parameters(group, control, gid, cid, op)
+    control_curve = control.get("artistic_media", {}).get("control_curve", control.get("curve", []))
+    _verify_control(control_curve, op["paths"])
+    if control.get("fill", {}).get("type") != 0 or control.get("outline", {}).get("type") != 0:
+        raise RuntimeError("ARTISTIC_MEDIA_READBACK_FAILED: control curve has unexpected ink")
+    _verify_stroke_ink(current, group, gid, cid, receipt, op, expected_fill)

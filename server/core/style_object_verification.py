@@ -68,6 +68,44 @@ def capture_style_objects(doc,ids):
     return found
 
 
+def _validate_references(before, affected):
+    # This first adapter protects vector paints completely. Text typography,
+    # generated effects, clones and symbol masters need their own native layout
+    # intent rules; they must fail before a command group rather than be changed
+    # under an appearance-only permission.
+    for row in _rows(before):
+        if row['shape_id'] not in affected:continue
+        if (row.get('native_type') not in {1,2,3,4} or row.get('effects')
+                or row.get('clone',{}).get('parent_id') is not None or row.get('clone_ids')
+                or 'mesh' in row):
+            raise ValueError('This named-style transaction currently requires ordinary native vector references')
+        if row.get('fill',{}).get('type') not in {0,1}:
+            raise ValueError('Named-style vector paint verification currently requires no fill or a uniform fill')
+
+
+def _style_source(doc, op, shape, sheet, definitions):
+    kind, name = op['op'], op['name']
+    selected=None;source=None;category=None
+    if kind=='style.create_from_shape':
+        category=op['category']
+        if category not in {'fill','outline','style'}:raise ValueError('Use fill, outline or a vector style set')
+        native=shape.Style if category=='style' else shape.Style.GetProperty(category)
+        source=json.loads(str(native.ToString()))
+    elif kind.startswith('style.'):
+        rows=[row for key in ('styles','style_sets') for row in sheet[key] if row['name']==name]
+        if len(rows)!=1:raise ValueError('A unique editable named style is required')
+        category=rows[0]['category']
+        if category not in {'fill','outline','style'}:raise ValueError('This style category needs its own native intent verifier')
+        if kind=='style.set_fill_rgb':
+            resolved=resolve_style_properties(rows[0]['properties'],definitions)
+            if resolved.get('type')!='1':raise ValueError('set_fill_rgb requires a uniform-fill style')
+        if kind=='style.apply':
+            from core.appearance import resolved_native_style
+            native=next(item for item in [*doc.StyleSheet.AllStyles,*doc.StyleSheet.AllStyleSets] if str(item.Name)==name)
+            selected=resolved_native_style(native)
+    return selected, source, category
+
+
 def prepare_style_change(doc,before,op,shape=None):
     sheet=before.get('style_sheet')
     if not isinstance(sheet,dict):raise ValueError('Complete document stylesheet readback is required')
@@ -92,36 +130,8 @@ def prepare_style_change(doc,before,op,shape=None):
         (_linked_color(properties,uid,definitions) if uid else _depends(properties,name,definitions))
         for properties in definitions.values())
     prepare_named_style(doc,op,shape,referenced=referenced if kind.endswith('.delete') else None)
-    # This first adapter protects vector paints completely. Text typography,
-    # generated effects, clones and symbol masters need their own native layout
-    # intent rules; they must fail before a command group rather than be changed
-    # under an appearance-only permission.
-    for row in _rows(before):
-        if row['shape_id'] not in affected:continue
-        if (row.get('native_type') not in {1,2,3,4} or row.get('effects')
-                or row.get('clone',{}).get('parent_id') is not None or row.get('clone_ids')
-                or 'mesh' in row):
-            raise ValueError('This named-style transaction currently requires ordinary native vector references')
-        if row.get('fill',{}).get('type') not in {0,1}:
-            raise ValueError('Named-style vector paint verification currently requires no fill or a uniform fill')
-    selected=None;source=None;category=None
-    if kind=='style.create_from_shape':
-        category=op['category']
-        if category not in {'fill','outline','style'}:raise ValueError('Use fill, outline or a vector style set')
-        native=shape.Style if category=='style' else shape.Style.GetProperty(category)
-        source=json.loads(str(native.ToString()))
-    elif kind.startswith('style.'):
-        rows=[row for key in ('styles','style_sets') for row in sheet[key] if row['name']==name]
-        if len(rows)!=1:raise ValueError('A unique editable named style is required')
-        category=rows[0]['category']
-        if category not in {'fill','outline','style'}:raise ValueError('This style category needs its own native intent verifier')
-        if kind=='style.set_fill_rgb':
-            resolved=resolve_style_properties(rows[0]['properties'],definitions)
-            if resolved.get('type')!='1':raise ValueError('set_fill_rgb requires a uniform-fill style')
-        if kind=='style.apply':
-            from core.appearance import resolved_native_style
-            native=next(item for item in [*doc.StyleSheet.AllStyles,*doc.StyleSheet.AllStyleSets] if str(item.Name)==name)
-            selected=resolved_native_style(native)
+    _validate_references(before, affected)
+    selected, source, category = _style_source(doc, op, shape, sheet, definitions)
     return {'operation':deepcopy(op),'target':target,'affected_ids':sorted(affected),'category':category,
             'source_properties':source,'selected_effective':selected,
             'objects':capture_style_objects(doc,affected),'color_uid':uid}

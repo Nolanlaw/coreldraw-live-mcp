@@ -1,38 +1,35 @@
 # Troubleshooting
 
-## Optional image OCR
+| Problem | What to do |
+| --- | --- |
+| “Could not attach to existing CorelDRAW” | Open CorelDRAW and a document, then ask again. The tool does not start CorelDRAW by itself. |
+| Another app already controls this CorelDRAW | Close the other chat, or share one service as described in [INTEGRATION.md](INTEGRATION.md#several-apps-or-chats-at-the-same-time). |
+| The document is not found | Open the CDR file in CorelDRAW and name it exactly. Do the same after closing and reopening it. |
+| “Revision conflict” after you changed something by hand | This protects your changes. Ask the AI to look at the document again and continue. |
+| A step timed out, or its outcome is unknown | Let the AI check that step before repeating it. CorelDRAW may have finished it. |
+| A checkpoint asks you to save first | Save the document once. Checkpoints are made from the saved file. |
+| Missing characters | Choose a font that contains them. CorelDRAW 2019 cannot save some rare characters. |
+| Another version of CorelDRAW | Only CorelDRAW 2019 (64-bit) has been tested. If the wrong one is found, set `COREL_CORELDRAW_APP_NAME`, see [INTEGRATION.md](INTEGRATION.md#settings). |
+| The port is in use (shared service) | Start it with another number, for example `--port 18766`, and use the same number in your AI apps. |
+| DSH stops a long call after 120 seconds | Set `timeoutMs: 400000` for that call and do one expensive step per program. |
 
-The default installation includes raster-region analysis. To enable the optional
-RapidOCR v6 engine in this project environment, run from the extracted folder:
+## Reading text in pictures
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -c requirements-tested.lock rapidocr==3.10.0 onnxruntime==1.30.0 shapely==2.1.2 omegaconf==2.4.0
+`analyze_reference_image` finds colours and areas without any extra component. To let it read text as well, install the tool with its picture components (about 200 MB more):
+
+```bat
+uv tool install --python 3.12 "coreldraw-live-mcp[reconstruction] @ https://github.com/Nolanlaw/coreldraw-live-mcp/archive/refs/heads/main.zip"
 ```
 
-The engine also needs compatible `PP-OCRv6_det_small.onnx`,
-`PP-OCRv6_rec_small.onnx` and `ch_ppocr_mobile_v2.0_cls_mobile.onnx` model files
-in `.venv/Lib/site-packages/rapidocr/models/`. The bridge does not download model
-files itself. `analyze_reference_image` defaults to RapidOCR v6; set `engine` to
-`none` for raster-region analysis without OCR. OCR is separate from
-client-provided image understanding and native PowerTRACE.
+The recognition models are included, nothing else is downloaded, and pictures stay on your computer. Ask the AI to use the engine `rapidocr-v6`.
 
-Run Doctor.cmd first. The diagnostic is read-only and does not launch CorelDRAW.
+## Working from the source folder
 
-| Symptom | Action |
+Run `Doctor.cmd` first. It only reads and does not start CorelDRAW.
+
+| Problem | What to do |
 | --- | --- |
-| Python is missing or wrong architecture | Install Python 3.12 x64 from python.org; rerun Install.cmd. The CMD entry also accepts an existing project venv. |
-| Install cannot reach PyPI | Check normal network/proxy access. Do not disable TLS. An administrator can prepare wheels and use Run.cmd install --wheelhouse PATH; nothing is installed globally. |
-| Corel ProgID is not registered | Open the installed CorelDRAW once. This release tests CorelDRAW.Application.21; a different --progid requires separate compatibility checks. |
-| Port is already in use | An unrelated service is not adopted or stopped. Inspect your running instances. Advanced users may choose --port 18766 and use the same port in client configuration. One Corel instance still permits only one writer. |
-| Start is slow or a process exists without Ready | Read logs/shared-stderr.log. Startup can take several seconds. Start refuses to duplicate its existing process. |
-| Client does not show coreldraw_local | Merge the printed configuration into that client's actual active profile, then reload MCP or reopen an idle client session. Existing provider/model settings remain in place. |
-| Corel document is not found | Open that CDR in CorelDRAW and explicitly bind it by exact path/name. Rebind after reopening a document or restarting the service. |
-| Revision conflict after manual editing | Inspect the current native document before planning the next patch. Resume rereads state after a pause. |
-| OUTCOME_UNKNOWN or a timeout | Query the same request ID. Do not resend the edit under a new ID. Stop refuses unfinished recorded writes. |
-| Checkpoint requires save | Save the current mother explicitly. Corel 2019's SaveAsCopy association is unsafe; this version uses verified saved native bytes. |
-| Missing glyphs | Use a font with the required characters and an explicit fallback when necessary. Fonts are not redistributed. |
-| DSH large-document call cancels at 120 seconds | Use the native per-program timeoutMs:400000 and one expensive Corel call per program. The object search argument is text_query. |
-| Computer was restarted | Run Start.cmd. No auto-start task is installed. |
-
-The supported workflow is in README.zh-CN.md and INTEGRATION.md. Configuration
-samples and this source distribution do not include a model or API subscription.
+| Python is missing or has the wrong architecture | Install 64-bit Python 3.12 and run `Install.cmd` again. |
+| Install cannot reach PyPI | Check the network or proxy. An administrator can prepare the files and use `Run.cmd install --wheelhouse PATH`. |
+| The service is slow to start, or never gets ready | Read `logs/shared-stderr.log`. Starting takes a few seconds. |
+| The computer was restarted | Run `Start.cmd` again. Nothing starts by itself. |

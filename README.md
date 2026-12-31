@@ -1,194 +1,168 @@
 # CorelDRAW Live MCP
 
-**Create and edit native CorelDRAW figures from an MCP-enabled AI client.**
+**Let your AI draw in the CorelDRAW you have open**
 
-[简体中文](README.zh-CN.md) · [Quick start](#quick-start) ·
-[Client integration](docs/INTEGRATION.md) · [Workspace](docs/WORKSPACE.md) ·
-[Troubleshooting](docs/TROUBLESHOOTING.md)
+**English** · [中文](README.zh-CN.md)
 
-![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)
-![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
-![CorelDRAW 2019](https://img.shields.io/badge/CorelDRAW-2019-00A651)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+![A geological section with a fault, drawn by the AI as native CorelDRAW objects](docs/images/overview.en.png)
 
-CorelDRAW Live MCP connects Codex, DSH, and other compatible clients to the
-CorelDRAW object model on the same Windows computer. Ask an agent to build a
-diagram from a description or concept sketch, inspect an existing CDR, or make a
-focused change while keeping text, curves, layers, and connectors editable.
+[![Install test](https://github.com/Nolanlaw/coreldraw-live-mcp/actions/workflows/install.yml/badge.svg)](https://github.com/Nolanlaw/coreldraw-live-mcp/actions/workflows/install.yml) [![Licence](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 
-> [!IMPORTANT]
-> This is a source preview tested on Windows x64, Python 3.12 x64 and
-> CorelDRAW 2019 x64 (21.0.0.593). Other CorelDRAW versions need separate
-> compatibility testing. The client supplies the AI model and image understanding.
-> CorelDRAW 2019 cannot safely save some supplementary-plane Unicode characters;
-> the bridge rejects unsupported text instead of silently changing it.
+Describe the drawing and watch it appear in your document: shapes, curves, text and layers that you can go on editing. It also draws geological diagrams from your data, fills a template from a list and checks the page before export.
 
-![An editable geological schematic created in CorelDRAW](examples/section-preview.svg)
+## Things you can ask
 
-*Example: a schematic, not measured geological data. The demo creates native
-objects and saves an editable CDR, checkpoint, SVG, PDF and process replay.*
+- “Draw a section with three beds offset by a fault. Keep everything editable.”
+- “Make a flow chart of these six steps and line it up neatly.”
+- “Draw a rose diagram from these strike directions.”
+- “Trace this logo into curves.”
+- “Make a certificate for everyone in `names.csv`.”
+- “Check the page for missing characters and low-resolution pictures, then export a PDF.”
 
-## What you can do
+## Install
 
-- **Create and edit native objects:** shapes, Bézier curves, artistic text,
-  layers, groups and bound connectors remain in the CDR.
-- **Manage pages and layout:** duplicate, delete and reorder pages; format
-  native tables and paragraph bullets or drop caps.
-- **Draw from geological data:** create editable rose, stratigraphic, REE,
-  spider and stereonet diagrams; see the [geology guide](docs/GEOLOGY.md).
-- **Use a bitmap reference:** import a local image and invoke CorelDRAW's
-  native PowerTRACE to produce editable curves while retaining the bitmap.
-- **Organize and combine:** move top-level objects or groups between layers and
-  create union, intersection or subtraction results while keeping the inputs.
-- **Inspect before changing:** bind an exact document and page, then read objects
-  by ID, text, selection or a page-relative region. Open an existing CDR by its
-  absolute path, or reuse an already-open document without discarding its edits.
-- **Review and recover:** receive native previews, pause for a human edit,
-  undo/redo verified batches, and restore a checked checkpoint to a new working copy.
-- **Watch the process:** use the optional workspace for quick, object-by-object or
-  saved-order stroke playback; export an offline replay.
-- **Share one writer:** multiple MCP clients can use the same local bridge and
-  serialized CorelDRAW queue.
+You need Windows 10 or 11 and CorelDRAW. Only tested with CorelDRAW 2019 (64-bit), other versions may behave differently.
 
-## Quick start
+**The easy way: let your AI install it.** Send this to Claude Code, Codex or any other AI that can run commands:
 
-### 1. Prepare
-
-- Windows x64 and a working **CorelDRAW 2019 x64** installation.
-- [Python 3.12 x64](https://www.python.org/downloads/windows/).
-- An AI client supporting a custom Streamable HTTP MCP server. Codex and DSH
-  have been exercised; the model and credentials are supplied by the client.
-
-Download the repository or clone it with an account that has access, then open
-the folder on the CorelDRAW computer. The repository contains source and bundled
-workspace assets; dependencies are installed into its own `.venv`.
-Raster region analysis and barcode generation are included in the tested install.
-The optional RapidOCR engine and its ONNX model files are separate; see
-[troubleshooting](docs/TROUBLESHOOTING.md#optional-image-ocr).
-
-### 2. Install and start
-
-Double-click **Install.cmd**, then **Start.cmd**. Wait for **Ready**.
-
-Or run in PowerShell from the project folder:
-
-```powershell
-.\Run.cmd install
-.\Run.cmd start
-.\Run.cmd config
+```text
+Install coreldraw-live-mcp for me and connect it to yourself. Instructions:
+https://github.com/Nolanlaw/coreldraw-live-mcp#install
 ```
 
-### 3. Connect a client
+**Doing it yourself takes a few steps.** Press the `Win` key, type `cmd` and press Enter to open the Command Prompt.
 
-Run **Config.cmd** and merge the appropriate fragment into the active client
-configuration; then reload MCP or open a new client session. Installation does
-not overwrite existing models, providers or credentials.
+**1.** Install [uv](https://docs.astral.sh/uv/). It takes care of Python for you. Then close the window and open a new one.
 
-The default endpoint is `http://127.0.0.1:18765/mcp`. For the exact Codex and
-DSH configuration paths and timeout settings, see [client integration](docs/INTEGRATION.md).
-If you choose another port, pass the same `--port` to start, config, open and demo.
-
-### 4. Try it
-
-In your connected client:
-
-> Inspect the open CorelDRAW documents. Attach to the intended document and page,
-> then show me a preview before making any changes.
-
-For a new figure, attach a concept sketch to an image-capable client and describe
-the desired layout, labels, colors and editable output. For an existing drawing:
-
-> Change only the selected label to F2, preserve the other objects and styles,
-> show a native preview, and save the CDR.
-
-For a protected source, ask the agent to save a working copy to a new path before
-editing. Bitmap tracing produces curves; it does not recognize editable text or
-infer geological meaning. Inspect complex drawings and labels against the source.
-Moving an object between layers can change its stacking order.
-
-Or run **Demo.cmd** to create a fresh output folder and the editable schematic
-shown above. Generated files are stored under `output/`.
-
-## How it works
-
-```mermaid
-flowchart LR
-    Client["Codex · DSH · other MCP client"] -->|Streamable HTTP on localhost| Bridge["Python / FastMCP<br/>single native writer"]
-    Bridge -->|COM object API| Corel["CorelDRAW 2019"]
-    Bridge --> Workspace["Optional browser workspace"]
-    Corel --> Files["Editable CDR · SVG · PDF · PNG"]
+```bat
+winget install astral-sh.uv
 ```
 
-The optional workspace at `http://127.0.0.1:18765/studio` can be closed while
-the bridge keeps running. CorelDRAW and the bridge must be available for live
-editing. The interface animation is based on saved geometry and command order;
-it does not reconstruct an artist's original hand motion.
+**2.** Install coreldraw-live-mcp. Again, open a new window afterwards.
 
-## Commands
+```bat
+uv tool install --python 3.12 https://github.com/Nolanlaw/coreldraw-live-mcp/archive/refs/heads/main.zip
+uv tool update-shell
+```
 
-| Entry | Purpose |
+**3.** Run it once. It says that it is installed and prints the line for your AI app.
+
+```bat
+coreldraw-live-mcp
+```
+
+**4.** Connect your AI app:
+
+| AI app | How |
 | --- | --- |
-| `Install.cmd` | Install the tested dependencies into the project environment |
-| `Start.cmd` | Start the loopback service and wait for readiness |
-| `Config.cmd` | Print client configuration fragments |
-| `Doctor.cmd` | Check Python, environment and CorelDRAW registration |
-| `Workspace.cmd` | Open the optional workspace |
-| `Demo.cmd` | Create an editable schematic in a new output folder |
-| `Stop.cmd` | Stop the owned bridge after checking unfinished writes |
+| Claude Code | Run the printed `claude mcp add …` line |
+| Codex | Run the printed `codex mcp add …` line |
+| Claude Desktop | Settings → Developer → Edit Config, paste the printed JSON, save, then quit from the tray and open it again |
+| Cursor | Paste the JSON into `%USERPROFILE%\.cursor\mcp.json` |
+| VS Code | `Ctrl+Shift+P` → **MCP: Add Server** → **Command (stdio)**, enter the full path of the `.exe` that was printed |
 
-After reboot, run **Start.cmd** again. Stop leaves CorelDRAW and its documents
-open. The normal installer creates no startup task. See
-[troubleshooting](docs/TROUBLESHOOTING.md) for ports, fonts and timeouts.
+If the file already lists other servers, add only the inner entry to `mcpServers`. The JSON looks like this:
 
-## Scope and validation
-
-Version **0.5.0+local2019** exposes 34 MCP tools. Local CorelDRAW 2019 checks
-covered page lifecycle operations, formatted tables, paragraph effects and five
-editable geological diagram types, including native save/reopen and previews.
-The source suite passed 1,469 tests and 7 subtests with the local OCR test
-dependencies and models installed. Codex and DSH were exercised
-against the shared MCP bridge, including native editing in earlier client runs;
-the new geology tools were checked through actual MCP calls, without a new
-end-to-end model run in each client. [Validation details](docs/RELEASE_VALIDATION.md)
-
-Earlier acceptance also covered a complete 33-object native demo, a 2,637-object
-public complex figure, real Codex and DSH sessions, and a fresh source install in
-a path containing Chinese, spaces and an apostrophe. Those earlier results are
-historical and are not a substitute for validating other environments.
-The optional host-bound CPG style-read accelerator is not included in this source
-package; the standard COM reader is used when it is absent and may be slower.
-
-The bridge applies typed operations against a bound document and checks the
-result. Unknown outcomes must be reconciled using the same request ID before
-retrying. Complex illustrations, arbitrary CDR/SVG round trips, all fonts,
-other Corel versions and print certification are outside the tested scope.
-Full-document protection can take about a minute on the tested complex map.
-The loopback endpoint is intended for a trusted local computer. Client permissions
-and sandbox settings are configured by the client; loopback alone does not prevent
-other local processes from calling the service.
-
-One early isolated test service exited unexpectedly without a confirmed cause;
-subsequent full-demo and detached-close checks passed. If a service exits,
-inspect `logs/shared-stderr.log` and reconcile unfinished requests before restarting.
-
-## Development and attribution
-
-Run the local tests and build the allowlisted source release:
-
-```powershell
-.\.venv\Scripts\python.exe -X utf8 -m pytest -q
-.\.venv\Scripts\python.exe -X utf8 scripts\build_release.py
+```json
+{
+  "mcpServers": {
+    "coreldraw": {
+      "command": "C:\\Users\\you\\.local\\bin\\coreldraw-live-mcp.exe"
+    }
+  }
+}
 ```
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
-[Changelog](CHANGELOG.md) · [Release process](docs/PUBLISHING.md)
+Start a new chat and ask: **“Check the status of the CorelDRAW tool”** If you get an answer, you are ready.
 
-This project builds on [CubicDev1/corel-mcp](https://github.com/CubicDev1/corel-mcp)
-under [Apache-2.0](LICENSE); original notices are retained in [NOTICE](NOTICE).
-Inline image feedback adapts the Apache-2.0 approach of
-[Anhfurev/coreldraw-mcp](https://github.com/Anhfurev/coreldraw-mcp). The
-workspace includes the official MCP SDK, Vivus and DOMPurify; their notices
-and the exact JavaScript lock are in [server/ui](server/ui/).
-Geological reference compositions and stereonet math use pyrolite and
-mplstereonet respectively; their MIT licenses and provenance are included.
-CorelDRAW, Python, fonts and AI credentials are supplied separately.
+<details>
+<summary>For an AI doing the installation</summary>
+
+Outside an interactive window `coreldraw-live-mcp` starts as an MCP server and prints nothing, so connect it directly. Use the folder shown by `uv tool dir --bin` and write the full path:
+
+```bat
+claude mcp add --scope user coreldraw -- "C:\Users\you\.local\bin\coreldraw-live-mcp.exe"
+codex mcp add coreldraw -- "C:\Users\you\.local\bin\coreldraw-live-mcp.exe"
+```
+
+winget asks about its terms on first use, `--accept-source-agreements --accept-package-agreements` answers that. `coreldraw-live-mcp --version` confirms the installation.
+
+</details>
+
+## What it can do
+
+| Area | Details |
+| --- | --- |
+| **Drawing** | Shapes, curves, text, layers, connectors, tables, several pages, welding, intersecting and trimming |
+| **Geological diagrams** | Rose diagrams, stratigraphic columns, REE patterns, spider diagrams, stereonets |
+| **Working from a picture** | Analyses a reference image, traces bitmaps with PowerTRACE. With an [optional component](docs/TROUBLESHOOTING.md#reading-text-in-pictures) it also reads text in pictures |
+| **Series from a list** | Creates a CDR file for each row of a CSV file |
+| **Checking and export** | Page size, overflowing text, missing characters, image resolution, export as PDF, DXF, SVG, PNG and JPEG |
+| **Following along** | Previews, undo and redo, checkpoints, a web page that replays how the drawing was made |
+
+## Good to know
+
+- Open CorelDRAW first. The tool connects to the window you already have and does not start a second one.
+- Only one chat can control CorelDRAW at a time. To let several AI apps share it, see [this page](docs/INTEGRATION.md#several-apps-or-chats-at-the-same-time).
+- You can undo every step, pause the AI at any time and go back to an earlier checkpoint.
+- CorelDRAW 2019 cannot save some rare characters. The tool tells you so and does not write broken text.
+- Text, numbers and previews that the AI reads become part of the chat and go to your AI provider. The tool itself runs on your computer and uploads nothing on its own. Check whether that is allowed before you use it with confidential files.
+
+## Troubleshooting
+
+<details>
+<summary>“'coreldraw-live-mcp' is not recognized as an internal or external command”</summary>
+
+Close the Command Prompt and open a new one. If that does not help, run `uv tool update-shell` and open another new window, or restart the computer.
+
+</details>
+
+<details>
+<summary>Smart App Control blocks the program</summary>
+
+Install and start it through Python itself:
+
+```bat
+winget install Python.Python.3.12
+```
+
+Open a new window, then run:
+
+```bat
+py -3.12 -m pip install https://github.com/Nolanlaw/coreldraw-live-mcp/archive/refs/heads/main.zip
+py -3.12 -m coreldraw_live_mcp_app
+```
+
+The last line prints how to connect your AI app.
+
+</details>
+
+<details>
+<summary>The AI cannot find the tool</summary>
+
+Restart the AI app after changing its settings, then start a new chat. In Claude Code, `/mcp` shows the connection.
+
+</details>
+
+Still stuck? [Open an issue](https://github.com/Nolanlaw/coreldraw-live-mcp/issues) with the error message and the output of `coreldraw-live-mcp --version`.
+
+## Update and remove
+
+```bat
+uv tool upgrade coreldraw-live-mcp
+uv tool uninstall coreldraw-live-mcp
+```
+
+The first line updates, the second removes. Quit your AI app first, otherwise Windows reports that a file is in use.
+
+When you remove it, delete its entry from the AI app too, for example with `claude mcp remove --scope user coreldraw`. Settings and records are in `%LOCALAPPDATA%\coreldraw-live-mcp`, delete that folder if you no longer need them.
+
+## More
+
+How it works: your AI app calls this tool through [MCP](https://modelcontextprotocol.io), and a Python program on your computer draws through CorelDRAW’s own automation interface.
+
+Documentation: [More AI apps](docs/INTEGRATION.md) · [Geological diagrams](docs/GEOLOGY.md) · [Browser workspace](docs/WORKSPACE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Validation](docs/RELEASE_VALIDATION.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+Based on [corel-mcp](https://github.com/CubicDev1/corel-mcp) by CubicDev1 (Apache 2.0).
+
+Released under the [Apache 2.0](LICENSE) licence. This is an independent project, not affiliated with or endorsed by Corel. Product names belong to their owners.

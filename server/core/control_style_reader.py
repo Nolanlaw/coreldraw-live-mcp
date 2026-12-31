@@ -5,8 +5,8 @@ import json
 
 def read_controls_before_bullets(shape,positions):
     if not positions:return {}
-    from core.appearance import TEXT_RUN_FIELDS,TEXT_ROUTING_FIELDS,resolved_native_style
-    from core.operations import ShapeIndex
+    from core.style_values import TEXT_RUN_FIELDS,TEXT_ROUTING_FIELDS,resolved_native_style
+    from core.ops.index import ShapeIndex
     fields=TEXT_RUN_FIELDS[3:]+TEXT_ROUTING_FIELDS
     doc=shape.Page.Parent.Parent;app=doc.Application
     active_page=doc.ActivePage;tool=str(app.ActiveToolStateGuid);selected=list(doc.SelectionRange)

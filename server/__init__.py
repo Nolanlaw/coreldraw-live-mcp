@@ -1,25 +1,4 @@
-from core.connection import (
-    CorelDrawConnection,
-    ConnectionConfig,
-    ConnectionStatus,
-    get_connection,
-    init_connection,
-    close_connection,
-)
-from core.retry import (
-    RetryConfig,
-    with_retry,
-    with_com_retry,
-    retry_com_call,
-)
-from core.models import (
-    Unit,
-    ColorMode,
-    ExportFormat,
-    BooleanOp,
-    ToolResult,
-    ToolContext,
-)
+"""Public API shared with the standalone core package."""
 
 __all__ = [
     "CorelDrawConnection",
@@ -39,3 +18,16 @@ __all__ = [
     "ToolResult",
     "ToolContext",
 ]
+
+
+def __getattr__(name):
+    if name not in __all__:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from . import core
+    value = getattr(core, name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()) | set(__all__))

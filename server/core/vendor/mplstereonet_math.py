@@ -22,8 +22,20 @@ necessary!)
 All of these assume that strikes and dips follow the "right-hand-rule".
 In other words, if we're facing in the direction given for the strike, the plane
 dips to our right.
+
+Local changes to the MIT-licensed upstream source: broadcast plane inputs,
+preserve caller arrays, and reject undefined directions before normalization.
 """
 import numpy as np
+
+
+def _direction_norm(vector, message):
+    """Reject cancellation noise in sums and cross products of unit vectors."""
+    norm = np.linalg.norm(vector, axis=0)
+    if np.any(~np.isfinite(norm)) or np.any(norm <= 32 * np.finfo(float).eps):
+        raise ValueError(message)
+    return norm
+
 
 def sph2cart(lon, lat):
     """
@@ -62,8 +74,12 @@ def cart2sph(x, y, z):
     lon : Longitude in radians
     lat : Latitude in radians
     """
-    r = np.sqrt(x**2 + y**2 + z**2)
-    lat = np.arcsin(z/r)
+    # atan2 avoids loss of precision near either pole and squaring large vectors.
+    horizontal = np.hypot(x, y)
+    if np.any((horizontal == 0) & (np.asarray(z) == 0)) or not (
+            np.all(np.isfinite(horizontal)) and np.all(np.isfinite(z))):
+        raise ValueError("A zero or non-finite vector has no direction")
+    lat = np.arctan2(z, horizontal)
     lon = np.arctan2(y, x)
     return lon, lat
 
@@ -156,7 +172,9 @@ def plane(strike, dip, segments=100, center=(0, 0)):
         radians.
     """
     lon0, lat0 = center
-    strikes, dips = np.atleast_1d(strike, dip)
+    strikes, dips = np.broadcast_arrays(*np.atleast_1d(strike, dip))
+    if strikes.ndim != 1:
+        raise ValueError("Expected scalars or one-dimensional strike and dip arrays")
     lons = np.zeros((segments, strikes.size), dtype=np.float64)
     lats = lons.copy()
     for i, (strike, dip) in enumerate(zip(strikes, dips)):
@@ -198,7 +216,8 @@ def pole(strike, dip):
     -------
     lon, lat : Arrays of longitude and latitude in radians.
     """
-    strike, dip = np.atleast_1d(strike, dip)
+    strike, dip = (np.array(a, dtype=float, copy=True)
+                   for a in np.broadcast_arrays(*np.atleast_1d(strike, dip)))
     mask = dip > 90
     dip[mask] = 180 - dip[mask]
     strike[mask] += 180
@@ -375,7 +394,7 @@ def mean_vector(lons, lats):
     xyz = sph2cart(lons, lats)
     xyz = np.vstack(xyz).T
     mean_vec = xyz.mean(axis=0)
-    r_value = np.linalg.norm(mean_vec)
+    r_value = _direction_norm(mean_vec, "A zero resultant has no mean direction")
     mean_vec = cart2sph(*mean_vec)
     return mean_vec, r_value
 
@@ -419,17 +438,20 @@ def fisher_stats(lons, lats, conf=95):
     xyz = sph2cart(lons, lats)
     xyz = np.vstack(xyz).T
     mean_vec = xyz.mean(axis=0)
-    r_value = np.linalg.norm(mean_vec)
+    r_value = _direction_norm(mean_vec, "A zero resultant has no mean direction")
     num = xyz.shape[0]
     mean_vec = cart2sph(*mean_vec)
 
     if num > 1:
+        if not 0 < conf < 100:
+            raise ValueError("Confidence must be between 0 and 100 percent")
         p = (100.0 - conf) / 100.0
-        vector_sum = xyz.sum(axis=0)
-        result_vect = np.sqrt(np.sum(np.square(vector_sum)))
+        result_vect = num * r_value
+        if result_vect >= num:
+            return mean_vec, (1.0, 0.0, np.inf)
         fract1 = (num - result_vect) / result_vect
         fract3 = 1.0 / (num - 1.0)
-        angle = np.arccos(1 - fract1 * ((1 / p) ** fract3 - 1))
+        angle = np.arccos(np.clip(1 - fract1 * ((1 / p) ** fract3 - 1), -1.0, 1.0))
         angle = np.degrees(angle)
         kappa = (num - 1.0) / (num - result_vect)
         return mean_vec, (r_value, angle, kappa)
@@ -486,9 +508,8 @@ def geographic2plunge_bearing(lon, lat):
     bearing = np.arctan2(z, y)
 
     # Plunge is the angle between the line and the y-z plane
-    r = np.sqrt(x*x + y*y + z*z)
-    r[r == 0] = 1e-15
-    plunge = np.arcsin(x / r)
+    r = _direction_norm([x, y, z], "A zero vector has no plunge or bearing")
+    plunge = np.arcsin(np.clip(x / r, -1.0, 1.0))
 
     # Convert back to azimuths in degrees..
     plunge, bearing = np.degrees(plunge), np.degrees(bearing)
@@ -528,7 +549,9 @@ def plane_intersection(strike1, dip1, strike2, dip2):
     norm1 = sph2cart(*pole(strike1, dip1))
     norm2 = sph2cart(*pole(strike2, dip2))
     norm1, norm2 = np.array(norm1), np.array(norm2)
-    lon, lat = cart2sph(*np.cross(norm1, norm2, axis=0))
+    direction = np.cross(norm1, norm2, axis=0)
+    _direction_norm(direction, "No unique intersection for parallel planes")
+    lon, lat = cart2sph(*direction)
     return geographic2plunge_bearing(lon, lat)
 
 def project_onto_plane(strike, dip, plunge, bearing):
@@ -563,14 +586,14 @@ def project_onto_plane(strike, dip, plunge, bearing):
     norm, feature = np.array(norm), np.array(feature)
     perp = np.cross(norm, feature, axis=0)
     on_plane = np.cross(perp, norm, axis=0)
-    on_plane /= np.sqrt(np.sum(on_plane**2, axis=0))
+    on_plane /= _direction_norm(on_plane, "A plane normal has no unique projected rake")
 
     # Calculate the angle between the projected feature and horizontal
     # This is just a dot product, but we need to work with multiple measurements
     # at once, so einsum is quicker than apply_along_axis.
     strike_vec = sph2cart(*line(0, strike))
     dot = np.einsum('ij,ij->j', on_plane, strike_vec)
-    rake = np.degrees(np.arccos(dot))
+    rake = np.degrees(np.arccos(np.clip(dot, -1.0, 1.0)))
 
     # Convert rakes over 90 to negative rakes...
     rake[rake > 90] -= 180
@@ -747,14 +770,7 @@ def angular_distance(first, second, bidirectional=True):
     # This is just a dot product, but we need to work with multiple measurements
     # at once, so einsum is quicker than apply_along_axis.
     dot = np.einsum('ij,ij->j', xyz1, xyz2)
-    angle = np.arccos(dot)
-
-    # There are numerical sensitivity issues around 180 and 0 degrees...
-    # Sometimes a result will have an absolute value slighly over 1.
-    if np.any(np.isnan(angle)):
-        rtol = 1e-4
-        angle[np.isclose(dot, -1, rtol)] = np.pi
-        angle[np.isclose(dot, 1, rtol)] = 0
+    angle = np.arccos(np.clip(dot, -1.0, 1.0))
 
     if bidirectional:
         mask = angle > np.pi / 2
@@ -772,12 +788,12 @@ def _repole(lon, lat, center):
     """
     vec3 = sph2cart(*center)
     vec3 = np.squeeze(vec3)
-    if not np.allclose(vec3, [0, 0, 1]):
+    if not np.allclose(np.abs(vec3), [0, 0, 1]):
         vec1 = np.cross(vec3, [0, 0, 1])
     else:
         vec1 = np.cross(vec3, [1, 0, 0])
     vec2 = np.cross(vec3, vec1)
-    vecs = [item / np.linalg.norm(item) for item in [vec1, vec2, vec3]]
+    vecs = [item / _direction_norm(item, "Degenerate rotation basis") for item in [vec1, vec2, vec3]]
     basis = np.column_stack(vecs)
 
     xyz = sph2cart(lon, lat)

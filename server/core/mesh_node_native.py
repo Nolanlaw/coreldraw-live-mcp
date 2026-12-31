@@ -14,7 +14,7 @@ from zipfile import ZipFile
 from core.cdr_mesh import read_mesh_sections, decode_mesh_section
 from core.cdr_mesh_edit import encode_mesh_section, rewrite_single_mesh_cdr
 from core.mesh_fills import apply_mesh, preflight_mesh
-from core.mesh_nodes import edit_mesh_nodes
+from core.mesh_nodes import edit_mesh_nodes, guard_mesh_color_model
 from core.mesh_readback import read_mesh_resources
 from core.mesh_boundary import native_boundary_bounds
 from core.coordinates import PageGeometry
@@ -43,6 +43,7 @@ class MeshNodePlan:
     expected_mesh: dict
     bounds: tuple
     expected_bounds: tuple
+    color_warnings: tuple[str, ...] = ()
 
     def cleanup(self):
         """Called by the owning COM completion callback, including after timeout."""
@@ -125,6 +126,8 @@ def prepare_mesh_node_plan(shape, op, doc):
             raise ValueError("Mesh node editing needs one isolated native Mesh")
         mesh = meshes[0]
         colors, source_rgb, cache = {}, {}, {}
+        color_warnings = []
+        policy = {key: op[key] for key in ("preserve_color_model", "color_model_policy") if key in op}
         for edit in op["nodes"]:
             row, column = edit["row"], edit["column"]
             grid = mesh["grid"]
@@ -133,6 +136,9 @@ def prepare_mesh_node_plan(shape, op, doc):
             node = mesh["nodes"][row * grid["node_columns"] + column]
             if "rgb" not in edit and "transparency" not in edit:
                 continue
+            warning = guard_mesh_color_model(node["color"], edit, **policy)
+            if warning:
+                color_warnings.append(warning)
             preserved_rgb = _color_rgb(app, node["color"])
             source_rgb[(row, column)] = preserved_rgb
             rgb = edit.get("rgb", preserved_rgb)
@@ -141,7 +147,8 @@ def prepare_mesh_node_plan(shape, op, doc):
             if key not in cache:
                 cache[key] = _native_color_record(app, source, rgb, alpha, doc, page)
             colors[(row, column)] = cache[key]
-        model = edit_mesh_nodes(mesh, op["nodes"], colors, source_rgb)
+        model = edit_mesh_nodes(mesh, op["nodes"], colors, source_rgb, **policy,
+                                validate_orientation=op.get("validate_orientation", True))
         payload = encode_mesh_section(model)
         expected = decode_mesh_section(payload)
         edited = directory / "native-edited.cdr"
@@ -161,7 +168,8 @@ def prepare_mesh_node_plan(shape, op, doc):
                                (after_box[1] - after_box[3]) / unit)
         if identity != (str(doc.FilePath), str(doc.Name), bool(doc.Dirty)):
             raise RuntimeError("MESH_PRESERVATION_FAILED: preparation changed source identity or Dirty state")
-        return MeshNodePlan(temporary, edited, str(shape.StaticID), mesh, expected, original_bounds, expected_bounds)
+        return MeshNodePlan(temporary, edited, str(shape.StaticID), mesh, expected, original_bounds, expected_bounds,
+                            tuple(color_warnings))
     except Exception as exc:
         if scratch is not None:
             scratch.Dirty = False
@@ -211,7 +219,8 @@ def apply_mesh_node_plan(shape, plan, doc):
         raise RuntimeError("MESH_PRESERVATION_FAILED: original object identity changed")
     left, bottom, width, height = plan.expected_bounds
     x, y = geo.public_point(left, bottom + height)
-    return {"native_mesh_resource": dict(plan.expected_mesh["resource"]),
+    return {**({"color_model_warnings": list(plan.color_warnings)} if plan.color_warnings else {}),
+            "native_mesh_resource": dict(plan.expected_mesh["resource"]),
             "native_mesh_bounds_mm": {"x": x, "y": y, "width": width * geo.factor, "height": height * geo.factor}}
 
 

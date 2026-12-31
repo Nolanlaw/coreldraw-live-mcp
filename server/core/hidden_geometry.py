@@ -39,7 +39,7 @@ def is_hidden_layer(shape):
 
 
 def _prepare(shape,state):
-    from core.sessions import _same_native
+    from core.native_identity import _same_native
     doc=shape.Page.Parent.Parent
     if state.get('scratch') is not None:
         if not _same_native(doc,state['source']):raise RuntimeError('HIDDEN_GEOMETRY_FAILED: multiple source documents')
@@ -72,7 +72,8 @@ def _prepare(shape,state):
 
 
 def _read(shape,detail,state):
-    from core.operations import ShapeIndex,_curve_readback,_curve_signature
+    from core.ops.index import ShapeIndex
+    from core.ops.curve_native import _curve_readback, _curve_signature
     from core.coordinates import PageGeometry
     doc,scratch=_prepare(shape,state)
     page=shape.Page;number=int(page.Index)

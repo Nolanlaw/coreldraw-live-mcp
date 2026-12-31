@@ -105,9 +105,13 @@ PAPER_SPECS: Dict[str, Dict[str, Any]] = {
 
 def get_palette(name: str = "corporate_navy") -> Dict[str, Tuple[int, int, int, int]]:
     """获取指定名称的 CMYK 调色板"""
-    return PALETTES.get(name.lower(), PALETTES["corporate_navy"])
+    return PALETTES.get(name.strip().casefold(), PALETTES["corporate_navy"]).copy()
 
 
 def get_paper_spec(paper_name: str = "A4") -> Dict[str, Any]:
     """获取指定纸张的排版比例参数"""
-    return PAPER_SPECS.get(paper_name.upper(), PAPER_SPECS["A4"])
+    key = paper_name.strip().casefold()
+    for registered, spec in PAPER_SPECS.items():
+        if registered.casefold() == key:
+            return spec.copy()
+    return PAPER_SPECS["A4"].copy()

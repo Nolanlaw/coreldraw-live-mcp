@@ -21,7 +21,7 @@ def _bind_proof(proof, shapes, parts, prefix):
         shape['layer'] = None
         shape['parent_path'] = shape['parent_path'][len(prefix):]
     if proof.get('page_shapes') != expected:
-        from core.verification import differences
+        from core.verify.delta import differences
         _require(False,'native content proof differs from final page state: '+
                  str(differences(expected,proof.get('page_shapes'),limit=5)))
 

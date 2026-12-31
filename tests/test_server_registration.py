@@ -90,6 +90,21 @@ class ServerRegistrationTests(unittest.TestCase):
         module = self.load_server("coreldraw_mcp_server_real")
         module.register_tools()
 
+    def test_should_connect_on_startup_defaults_lazy_for_stdio(self):
+        import os
+        from unittest.mock import patch
+        if importlib.util.find_spec("fastmcp") is None:
+            self.skipTest("FastMCP is not installed in this environment")
+        module = self.load_server("coreldraw_mcp_server_lazy")
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("COREL_LAZY_CONNECT", None)
+            self.assertFalse(module._should_connect_on_startup("stdio"))
+            self.assertTrue(module._should_connect_on_startup("streamable-http"))
+        with patch.dict(os.environ, {"COREL_LAZY_CONNECT": "0"}):
+            self.assertTrue(module._should_connect_on_startup("stdio"))
+        with patch.dict(os.environ, {"COREL_LAZY_CONNECT": "1"}):
+            self.assertFalse(module._should_connect_on_startup("streamable-http"))
+
 
 if __name__ == "__main__":
     unittest.main()

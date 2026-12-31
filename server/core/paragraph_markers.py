@@ -6,6 +6,8 @@ authority for positions, fonts and paragraph effects.
 """
 from pathlib import Path
 import tempfile
+from contextlib import contextmanager
+from core.selection import selection_scope
 
 
 def reconcile_marker_text(paragraphs, exported):
@@ -30,16 +32,80 @@ def reconcile_marker_text(paragraphs, exported):
     return result
 
 
+@contextmanager
+def _preserve_source_selection(doc, app):
+    previous=list(doc.SelectionRange)
+    try:yield
+    finally:
+        current=[str(s.StaticID) for s in doc.SelectionRange]
+        if current!=[str(s.StaticID) for s in previous]:
+            doc.ClearSelection()
+            if previous:
+                restored=app.CreateShapeRange()
+                for selected in previous:restored.Add(selected)
+                restored.CreateSelection()
+
+
+def _materialize_style(shape, doc, directory):
+    # CreateDocumentFrom does not activate the returned document.
+    # Materialize the source's lazy drop-cap child through a bound
+    # native selection render before reading its ObjectStyle. This
+    # reads the real source fonts/paints; fitted-copy styles are
+    # never substituted. Export does not edit text or add history.
+    previous_page=doc.ActivePage
+    allocated=shape.Text.Frame.Range
+    renderable=(bool(shape.Layer.Visible) and bool(shape.Layer.Printable)
+        and allocated is not None and int(allocated.Length)>0)
+    try:
+        if renderable:
+            shape.Page.Activate()
+            preview=Path(directory)/'native-cache.png'
+            # A locked object/noneditable layer cannot enter the
+            # native selection. A bound page render still reads it.
+            selected=not bool(shape.Locked) and bool(shape.Layer.Editable)
+            with selection_scope(doc,shape) if selected else selection_scope(doc):
+                export=doc.ExportBitmap(str(preview),802,2 if selected else 1,4,128,128,72,72,
+                1,False,False,True,False,0,None,None)
+                if export is not None:export.Finish()
+                if not preview.is_file() or not preview.stat().st_size:
+                    raise RuntimeError('PARAGRAPH_MARKER_READBACK_FAILED: native source did not render')
+    finally:previous_page.Activate()
+    return renderable
+
+
+def _check_hidden_styles(shape, copied, native):
+    # Hidden/nonprinting or wholly overflowed text is read without
+    # making its layer visible or editable. Confirm that its
+    # complete nonpaint child style is already materialized
+    # against the unfitted native copy, rather than reporting
+    # a default-font placeholder as the source glyph.
+    from core.style_values import resolved_native_style
+    def character(candidate,start):
+        value=resolved_native_style(candidate.Text.Story.Characters(start+1,1).ObjectStyle.GetProperty('character'))
+        for key in ('fill','outline'):value.pop(key,None)
+        for script in ('latin','farEast','RTL'):value.get(script,{}).pop('fontdoc',None)
+        return value
+    for item in native:
+        if item['effect']==2 and character(shape,item['start'])!=character(copied,item['start']):
+            raise RuntimeError('PARAGRAPH_MARKER_READBACK_UNSUPPORTED: unrendered drop-cap child style is not materialized')
+
+
+def _marker_record(start, paragraph):
+    effect = int(paragraph.Effect)
+    return {
+        'start': start, 'text': str(paragraph.Text), 'effect': effect,
+        'symbol': str(paragraph.BulletSymbol) if effect == 1 else '',
+        'font': str(paragraph.BulletFont) if effect == 1 else '',
+    }
+
+
 def read_marker_texts(shape, paragraphs):
     """Read symbols directly; recover hidden letters through an owned native copy."""
     if not any(int(p.Effect) in {1,2} for _,_,p in paragraphs):return {}
     if int(shape.Text.Frames.Count)!=1:
         raise RuntimeError('PARAGRAPH_MARKER_READBACK_UNSUPPORTED: linked paragraph effects need a story-wide export')
     from striprtf.striprtf import rtf_to_text
-    from core.selection import selection_scope
-    native=[{'start':lo,'text':str(p.Text),'effect':int(p.Effect),
-             'symbol':str(p.BulletSymbol) if int(p.Effect)==1 else '',
-             'font':str(p.BulletFont) if int(p.Effect)==1 else ''} for lo,_,p in paragraphs]
+    native = [_marker_record(lo, p) for lo, _, p in paragraphs]
     if not any(p['effect']==2 for p in native):
         return {p['start']:{'kind':'bullet','symbol':p['symbol'],'font':p['font']} for p in native if p['effect']==1}
     root=Path(__file__).resolve().parents[2]/'output'/'.paragraph-reader'
@@ -49,63 +115,15 @@ def read_marker_texts(shape, paragraphs):
         doc=shape.Page.Parent.Parent;app=doc.Application
         source_body=str(shape.Text.Story.Text);source_length=int(shape.Text.Story.Length)
         previous_tool=getattr(app,'ActiveToolStateGuid',None);scratch=None;copied=None
-        from contextlib import contextmanager
-        @contextmanager
-        def preserve_source_selection():
-            previous=list(doc.SelectionRange)
-            try:yield
-            finally:
-                current=[str(s.StaticID) for s in doc.SelectionRange]
-                if current!=[str(s.StaticID) for s in previous]:
-                    doc.ClearSelection()
-                    if previous:
-                        restored=app.CreateShapeRange()
-                        for selected in previous:restored.Add(selected)
-                        restored.CreateSelection()
-        with preserve_source_selection():
+        with _preserve_source_selection(doc, app):
             try:
-                # CreateDocumentFrom does not activate the returned document.
-                # Materialize the source's lazy drop-cap child through a bound
-                # native selection render before reading its ObjectStyle. This
-                # reads the real source fonts/paints; fitted-copy styles are
-                # never substituted. Export does not edit text or add history.
-                previous_page=doc.ActivePage
-                allocated=shape.Text.Frame.Range
-                renderable=(bool(shape.Layer.Visible) and bool(shape.Layer.Printable)
-                    and allocated is not None and int(allocated.Length)>0)
-                try:
-                    if renderable:
-                        shape.Page.Activate()
-                        preview=Path(directory)/'native-cache.png'
-                        # A locked object/noneditable layer cannot enter the
-                        # native selection. A bound page render still reads it.
-                        selected=not bool(shape.Locked) and bool(shape.Layer.Editable)
-                        with selection_scope(doc,shape) if selected else selection_scope(doc):
-                            export=doc.ExportBitmap(str(preview),802,2 if selected else 1,4,128,128,72,72,
-                            1,False,False,True,False,0,None,None)
-                            if export is not None:export.Finish()
-                            if not preview.is_file() or not preview.stat().st_size:
-                                raise RuntimeError('PARAGRAPH_MARKER_READBACK_FAILED: native source did not render')
-                finally:previous_page.Activate()
+                renderable = _materialize_style(shape, doc, directory)
                 scratch=shape.CreateDocumentFrom(True)
                 copies=[s for s in scratch.ActivePage.Shapes if int(s.Type)==6 and str(s.Name)==str(shape.Name)]
                 if len(copies)!=1:raise RuntimeError('PARAGRAPH_MARKER_READBACK_FAILED: ambiguous native text copy')
                 copied=copies[0]
                 if not renderable:
-                    # Hidden/nonprinting or wholly overflowed text is read without
-                    # making its layer visible or editable. Confirm that its
-                    # complete nonpaint child style is already materialized
-                    # against the unfitted native copy, rather than reporting
-                    # a default-font placeholder as the source glyph.
-                    from core.appearance import resolved_native_style
-                    def character(candidate,start):
-                        value=resolved_native_style(candidate.Text.Story.Characters(start+1,1).ObjectStyle.GetProperty('character'))
-                        for key in ('fill','outline'):value.pop(key,None)
-                        for script in ('latin','farEast','RTL'):value.get(script,{}).pop('fontdoc',None)
-                        return value
-                    for item in native:
-                        if item['effect']==2 and character(shape,item['start'])!=character(copied,item['start']):
-                            raise RuntimeError('PARAGRAPH_MARKER_READBACK_UNSUPPORTED: unrendered drop-cap child style is not materialized')
+                    _check_hidden_styles(shape, copied, native)
                 # The copy retains source layer locks/visibility. Make only
                 # this disposable copy selectable/exportable; source flags
                 # remain protected by the complete document readback.

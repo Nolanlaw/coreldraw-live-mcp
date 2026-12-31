@@ -18,7 +18,7 @@ class LayerMaster(Model):
 
 def read_layer_content(doc,layer,style_names=None):
     """Pair full geometry with the same native identities in compact page state."""
-    from core.operations import inspect_document_raw
+    from core.ops.snapshot import inspect_document_raw
     roots=list(layer.Shapes);result={}
     for key,detail in (('complete_shapes',True),('compact_shapes',False)):
         value=inspect_document_raw(doc,max_shapes=100000,curve_detail=detail,_shapes=roots,
@@ -52,7 +52,7 @@ def prepare_master_conversion(doc,before,op):
     rows=[row for row in bound['shapes'] if row['layer']==op['layer']
           and (row['shape_id'] in master_ids)==(not promote)]
     ids={row['shape_id'] for row in rows}
-    from core.operations import _walk_shapes
+    from core.ops.index import _walk_shapes
     native_ids={str(shape.StaticID) for shape,_ in _walk_shapes(layer.Shapes)}
     if ids!=native_ids:raise ValueError('Every source identity must be represented on the bound page')
     for row in rows:
@@ -66,7 +66,7 @@ def prepare_master_conversion(doc,before,op):
     if promote:
         content=read_layer_content(doc,layer,names)
         if content['compact_shapes']!=rows:
-            from core.verification import differences
+            from core.verify.delta import differences
             raise ValueError('Layer source witness differs from the complete page: '+str(differences(rows,content['compact_shapes'],limit=5)))
         complete=content['complete_shapes']
     else:complete=deepcopy(rows)  # Master geometry is already complete and origin-corrected.

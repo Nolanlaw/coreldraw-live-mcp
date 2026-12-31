@@ -1,47 +1,46 @@
-# Codex and DSH: one native CorelDRAW writer
+# Connecting AI apps
 
-Use the existing FastMCP Streamable HTTP transport on `127.0.0.1:18765/mcp`.
-Both clients share one process and STA queue. Starting a separate stdio writer
-for each client would contend for the same Corel instance mutex.
+Install the tool first, see the [README](../README.md#install), then run `coreldraw-live-mcp` once in a Command Prompt. It prints the line for Claude Code and Codex and the JSON for other apps.
 
-## Start and connect
+## Where the JSON goes
 
-Use the source release's Windows entry points, or run from this project:
+| App | Place |
+| --- | --- |
+| Claude Desktop | Settings → Developer → Edit Config |
+| Cursor | `%USERPROFILE%\.cursor\mcp.json` |
+| Windsurf | `%USERPROFILE%\.codeium\windsurf\mcp_config.json` |
+| Gemini CLI | `%USERPROFILE%\.gemini\settings.json` |
+| VS Code | `Ctrl+Shift+P` → **MCP: Add Server** → **Command (stdio)**, then the path of the `.exe` |
 
-```powershell
-.\Run.cmd install
-.\Run.cmd start
-.\Run.cmd config
+If the file already lists other servers, add only the `coreldraw` entry. Restart the app afterwards.
+
+## Several apps or chats at the same time
+
+Only one chat can control a CorelDRAW window at a time. A second one gets the message that another app already controls it. To let several share it, start one service in a Command Prompt and leave the window open:
+
+```bat
+coreldraw-live-mcp --transport streamable-http --port 18765
 ```
 
-The launcher starts a hidden process, records its PID and creation time, waits for
-HTTP readiness and redirects output to `logs/`. It does not add a scheduled task or change models.
-Keep this runtime while using either client. After a machine restart, start it
-again. The endpoint uses loopback only.
+Then connect every app to its address instead of the `.exe`:
 
-Config.cmd prints the named fragments. Merge `integrations/codex.toml` into Codex's
-native MCP configuration (normally `~/.codex/config.toml`) and
-`integrations/dsh.patch.yml` into the active DSH desktop patch layer (tested with
-`~/.dsh/profiles/desktop/cordis.patch.yml` in DSH 0.2.1-rc.3). The latter uses
-DSH's official `@deepseek-ai/dsh-mcp-client`, not another agent/router.
+```bat
+claude mcp add --scope user --transport http coreldraw http://127.0.0.1:18765/mcp
+codex mcp add coreldraw --url http://127.0.0.1:18765/mcp
+```
 
-The normal install/config commands never write global client profiles. Advanced
-users may inspect `scripts/configure_hosts.py`; its optional `--apply` uses
-compare-before-replace/readback and keeps prior files under the local output
-recovery directory. Do not overwrite a whole client profile with an example.
-Existing provider/model/credential configuration is retained. Read-only tools carry MCP read-only annotations; writes still use
-the client's normal permission and approval mechanism. The client determines its
-effective sandbox and permissions: do not assume a read-only profile is enforced
-without checking that client's actual session. Loopback does not authenticate other
-local processes, so run the endpoint only on a trusted computer.
+The service only answers on your own computer. It has no password, so use it on a computer you trust. Start it again after a restart.
 
-Project configuration is loaded only in a trusted Codex project. For a CLI
-acceptance run that needs approval, use the supported `--approve-for-me` mode
-with its workspace sandbox; a `never` approval policy can reject MCP calls.
-Do not mark editing tools as read-only or disable security to hide that error.
-The local validation used a child CLI process; it did not change global
-approval policy. An already-open desktop client may need to reload its MCP
-configuration. No running user chat needs to be restarted for the test.
+Working from the source folder, `Run.cmd install`, `Run.cmd start` and `Run.cmd config` do the same with a hidden process. [integrations/codex.toml](../integrations/codex.toml) and [integrations/dsh.patch.yml](../integrations/dsh.patch.yml) are the entries for Codex and DSH. These commands never change the settings of your AI app.
+
+## Settings
+
+| Environment variable | Meaning |
+| --- | --- |
+| `COREL_MCP_HOME` | Folder for the program and its records. Default: `%LOCALAPPDATA%\coreldraw-live-mcp` |
+| `COREL_OUTPUT_ROOT` | Only allow saving and exporting inside this folder. Default: no limit |
+| `COREL_ATTACH_POLICY` | `attach_or_launch` lets the tool start CorelDRAW. Default: it only connects to an open one |
+| `COREL_CORELDRAW_APP_NAME` | Use a certain version, for example `CorelDRAW.Application.21` for 2019 |
 
 ## Edit a complex document
 
@@ -147,6 +146,8 @@ CDR is the editable master. SVG/PDF are exchange/display outputs, not a promise
 of all native relationships surviving a roundtrip.
 
 ## Stop and recover
+
+Close the Command Prompt window of a service you started yourself. From the source folder:
 
 ```powershell
 .\Run.cmd stop --check

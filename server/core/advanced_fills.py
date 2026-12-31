@@ -307,6 +307,9 @@ def read_pattern(shape,geo,resource_digests=None):
 def read_fill_details(shape,geo,resource_digests=None):
     try:
         kind=int(shape.Fill.Type)
+        if kind == 2:
+            from core.appearance import read_gradient
+            return {'gradient': read_gradient(shape.Fill.Fountain)}
         if kind==9:return {'pattern':read_pattern(shape,geo,resource_digests)}
         if kind==1 and bool(shape.Fill.UniformColor.IsSpot):return {'spot':read_spot(shape.Fill.UniformColor)}
         if kind in {3,8,10}:return read_special_fill(shape,geo)
@@ -342,7 +345,7 @@ def preflight_fill(shape,op,app,source=None):
     for item in (shape,source):
         if item is None:continue
         if int(item.Type) not in {1,2,3,4}:raise ValueError('Advanced fill requires a native vector source')
-    if int(shape.Effects.Count):raise ValueError('Inspect and resolve existing effects before changing an advanced fill')
+        if int(item.Effects.Count):raise ValueError('Inspect and resolve existing effects before changing an advanced fill')
     if op['op'] in SPECIAL_FILL_OPS:
         preflight_special_fill(shape,op);return
     if op['op']=='fill.set_pattern':

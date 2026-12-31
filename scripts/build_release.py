@@ -11,17 +11,23 @@ import os
 import re
 import tomllib
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIRS = ("server/core", "server/tools", "server/config", "tests")
+SOURCE_DIRS = ("server/core", "server/tools", "server/config", "server/frontend",
+               "server/agent", "server/manual_steps", "tests")
 ROOT_FILES = ("LICENSE", "NOTICE", "CHANGELOG.md", "pyproject.toml", "requirements.txt")
 PUBLIC_FILES = ('.gitignore', 'README.zh-CN.md', 'CONTRIBUTING.md', 'SECURITY.md',
                 'Run.cmd', 'Install.cmd', 'Start.cmd', 'Stop.cmd', 'Doctor.cmd',
                 'Config.cmd', 'Workspace.cmd', 'Demo.cmd', '.python-version',
                 '.github/workflows/ci.yml', '.github/ISSUE_TEMPLATE/bug_report.md',
                 '.github/pull_request_template.md', 'examples/section-preview.svg', 'examples/README.md')
-SERVER_FILES = ("server/server.py", "server/__init__.py")
+SERVER_FILES = ("server/server.py", "server/__init__.py", "server/app.py",
+                "server/server_https.py", "server/test_e2e.py")
+CATALOG = "server/generated/catalog.json"
+DOCS_BUNDLE = "server/generated/docs_bundle.zlib"
+MAX_DOCS_BYTES = 8 * 1024 * 1024
 THIRD_PARTY_LICENSES = ("licenses/striprtf-LICENSE.txt",
                         "server/core/vendor/mplstereonet-LICENSE.txt",
                         "server/core/geology/pyrolite-LICENSE.txt")
@@ -37,7 +43,7 @@ REVIEWED_FIXTURES = (
     'tests/fixtures/typography/native-v21-bullet.rtf',
     'tests/fixtures/typography/native-v21-drop-cap.rtf',
 )
-SCRIPTS = ("build_release.py", "configure_project.py", "acceptance_native.py",
+SCRIPTS = ("build_release.py", "build_catalog.py", "configure_project.py", "acceptance_native.py",
            "acceptance_matrix.py", "draw_section_demo.py", "run_shared.py",
            "configure_hosts.py", "service_state.py", "manage.py")
 SCRIPTS += ('build_ui.mjs', 'verify_release_runtime.py')
@@ -51,11 +57,21 @@ SKIP_DIRS = {"__pycache__", "logs", ".pytest_cache", ".ruff_cache"}
 SECRET = re.compile(r"(?:sk-[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,})")
 
 
-def validate_bytes(name, data, root):
+def _inflate_docs(data):
+    # zlib.decompress's bufsize is only an initial allocation, not a size limit.
+    stream = zlib.decompressobj()
     try:
-        content = data.decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ValueError(f"Only reviewed UTF-8 source is included: {name}") from exc
+        raw = stream.decompress(data, MAX_DOCS_BYTES + 1)
+    except zlib.error as exc:
+        raise ValueError(f"Invalid zlib stream in {DOCS_BUNDLE}") from exc
+    if len(raw) > MAX_DOCS_BYTES or stream.unconsumed_tail:
+        raise ValueError(f"Expanded {DOCS_BUNDLE} exceeds 8 MiB")
+    if not stream.eof or stream.unused_data:
+        raise ValueError(f"Truncated or trailing data in {DOCS_BUNDLE}")
+    return raw
+
+
+def _scan_text(name, content, root):
     markers = {str(Path(root).resolve()), str(Path.home()), str(Path.home().name)}
     lowered = content.replace("\\\\", "/").replace("\\", "/").casefold()
     for marker in markers:
@@ -64,6 +80,35 @@ def validate_bytes(name, data, root):
             raise ValueError(f"Private local path or account marker in {name}")
     if SECRET.search(content):
         raise ValueError(f"Potential credential in {name}")
+
+
+def _invalid_constant(token):
+    raise ValueError(f"Non-JSON number {token}")
+
+
+def validate_bytes(name, data, root):
+    generated = name in (CATALOG, DOCS_BUNDLE)
+    if name == DOCS_BUNDLE:
+        data = _inflate_docs(data)
+    try:
+        content = data.decode("utf-8" if generated else "utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"Only reviewed UTF-8 source is included: {name}") from exc
+    _scan_text(name, content, root)
+    if generated:
+        try:
+            parsed = json.loads(content, parse_constant=_invalid_constant)
+        except (ValueError, RecursionError) as exc:
+            raise ValueError(f"Invalid JSON in {name}") from exc
+        if name == DOCS_BUNDLE:
+            if not isinstance(parsed, dict) or not all(
+                isinstance(parsed.get(key), dict) for key in ("tools", "operations")
+            ):
+                raise ValueError(f"Expected tools and operations objects in {name}")
+        elif not isinstance(parsed, dict) or not isinstance(parsed.get("tools"), list):
+            raise ValueError(f"Expected tools array in {name}")
+        # JSON escapes must not hide private markers from the release scan.
+        _scan_text(name, json.dumps(parsed, ensure_ascii=False), root)
 
 
 def validate_fixture_bytes(name, data, root):
@@ -113,6 +158,11 @@ def release_fixture(name, data, root):
 def collect_files(root):
     root = Path(root).resolve()
     mapping = {name: root / name for name in ROOT_FILES + SERVER_FILES + THIRD_PARTY_LICENSES}
+    if (root / "server/frontend/catalog.py").exists() or (root / "server/generated").exists():
+        for name in (CATALOG, DOCS_BUNDLE):
+            if not (root / name).is_file():
+                raise FileNotFoundError(root / name)
+            mapping[name] = root / name
     mapping.update({name: root / name for name in PUBLIC_FILES})
     mapping.update({name: root / name for name in REVIEWED_FIXTURES})
     mapping["README.md"] = root / "docs" / "RELEASE_README.md"

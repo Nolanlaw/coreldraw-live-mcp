@@ -9,10 +9,11 @@ target is CorelDRAW 2019 x64. Normal unit tests do not require a running CorelDR
 .\.venv\Scripts\python.exe -X utf8 scripts\build_release.py
 ```
 
-Install uses the standard Python venv/pip workflow and exact tested requirements.
-It does not install the project globally, change clients, or add Git hooks. The
-Hatchling metadata inherited from upstream is retained; this release's supported
-installation is its source directory plus local venv, not `pip install .`.
+`Run.cmd install` creates a local environment with the exact tested requirements.
+It does not install the project globally, change AI apps, or add Git hooks. To try
+the package the way users get it, run `uv tool install --python 3.12 .` in this folder.
+The GitHub workflow `install.yml` does that on a clean Windows machine for every
+change on `main`.
 
 Native acceptance scripts create real task-owned documents. Run them only in a
 known test scope; preserve existing user documents and close only your own test

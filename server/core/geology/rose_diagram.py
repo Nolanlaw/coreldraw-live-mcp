@@ -9,10 +9,11 @@ Supports:
 from __future__ import annotations
 
 import math
-from typing import Any
+from dataclasses import replace
+
 import numpy as np
 
-from .models import AzimuthType, RoseDiagramConfig, GeologyBatchPlan
+from .models import AzimuthType, RoseDiagramConfig, GeologyBatchPlan, rose_bin_count
 from .plan_builder import GeologyPlanBuilder
 
 
@@ -27,11 +28,16 @@ def calculate_circular_stats(azimuths,azimuth_type=AzimuthType.DIRECTIONAL):
     if arr.ndim!=1 or np.isinf(arr).any():raise ValueError('Use a one-dimensional finite azimuth series; NaN means missing')
     arr=arr[~np.isnan(arr)];n=len(arr);mult=2 if kind==AzimuthType.AXIAL else 1
     if not n:return {'count':0,'mean_azimuth_deg':None,'resultant_length_r':0.0,'circular_variance':1.0,'circular_std_deg':None}
-    radians=np.deg2rad(arr*mult)
+    period = 360.0 / mult
+    radians = np.deg2rad((arr % period) * mult)
     c,s=float(np.mean(np.cos(radians))),float(np.mean(np.sin(radians)))
     r=min(1.0,math.hypot(c,s))
     defined=r>1e-12
-    mean=(math.degrees(math.atan2(s,c))/mult)%(360/mult) if defined else None
+    mean = None
+    if defined:
+        mean = (math.degrees(math.atan2(s, c)) / mult) % period
+        if min(mean, period - mean) <= 1e-12:
+            mean = 0.0
     return {'count':n,'mean_azimuth_deg':mean,'resultant_length_r':r,'circular_variance':1-r,
             'circular_std_deg':math.degrees(math.sqrt(max(0,-2*math.log(r))))/mult if defined else None}
 
@@ -49,34 +55,34 @@ def bin_azimuth_data(
         counts: Frequency in each bin
         total_observations: Number of independent input observations (N)
     """
+    num_bins = rose_bin_count(bin_width_deg, azimuth_type)
     arr = np.asarray(azimuths, dtype=float)
     if np.isinf(arr).any() or arr.ndim!=1:raise ValueError("Invalid azimuth data")
     arr = arr[~np.isnan(arr)]
-    if not 0<bin_width_deg<=180 or not math.isclose(360/bin_width_deg,round(360/bin_width_deg)):
-        raise ValueError("Bin width must divide360 degrees")
     n_total = len(arr)
-    if n_total == 0:
-        bin_starts = np.arange(0.0, 360.0, bin_width_deg)
-        bin_ends = bin_starts + bin_width_deg
-        return bin_starts, bin_ends, np.zeros_like(bin_starts), 0
-
-    num_bins = int(round(360.0 / bin_width_deg))
-    bin_edges = np.linspace(0.0, 360.0, num_bins + 1)
+    # Divide last so that decimal edges such as 0.3 are rounded only once.
+    bin_edges = np.arange(num_bins + 1) * 360.0 / num_bins
     bin_starts = bin_edges[:-1]
     bin_ends = bin_edges[1:]
 
-    if azimuth_type == AzimuthType.AXIAL:
-        # In structural geology, each axial measurement theta is mirrored to (theta + 180)
-        # to form the full symmetric rose diagram. Total observations remains N.
-        mod180 = arr % 180.0
-        mirrored = (mod180 + 180.0) % 360.0
-        all_angles = np.concatenate([mod180, mirrored])
-        counts, _ = np.histogram(all_angles, bins=bin_edges)
-    else:
-        mod360 = arr % 360.0
-        counts, _ = np.histogram(mod360, bins=bin_edges)
+    axial = azimuth_type == AzimuthType.AXIAL
+    period = 180.0 if axial else 360.0
+    angles = arr % period
+    # 180.7 % 180 rounds below 0.7. Restore an edge only if it reproduces
+    # the original measurement, preserving values immediately below it.
+    nearest = bin_edges[np.rint(angles * num_bins / 360.0).astype(int)]
+    on_edge = (np.abs(angles - nearest) <= 1e-12) & ((arr - angles) + nearest == arr)
+    angles[on_edge] = nearest[on_edge]
+    edges = bin_edges[:num_bins // 2 + 1] if axial else bin_edges
+    counts, _ = np.histogram(angles, bins=edges)
+    if axial:
+        # Mirror already binned observations. Their independent count stays N.
+        counts = np.tile(counts, 2)
 
     return bin_starts, bin_ends, counts, n_total
+
+
+bin_azimuths = compute_rose_bins = bin_azimuth_data
 
 
 def azimuth_to_page_xy(cx: float, cy: float, radius: float, azimuth_deg: float) -> tuple[float, float]:
@@ -87,56 +93,29 @@ def azimuth_to_page_xy(cx: float, cy: float, radius: float, azimuth_deg: float) 
     return x, y
 
 
-def build_rose_diagram_plan(
-    azimuths: list[float] | np.ndarray,
-    config: RoseDiagramConfig | None = None,
-) -> GeologyBatchPlan:
-    """Build a validated CorelDRAW operation plan for a geological rose diagram."""
-    cfg = config or RoseDiagramConfig()
-    builder = GeologyPlanBuilder(layer_prefix=cfg.layer_prefix)
+def azimuths_to_page_xy_batch(cx, cy, radii, azimuths_deg) -> tuple[np.ndarray, np.ndarray]:
+    """Broadcast radii and clockwise azimuths into page X and Y coordinates."""
+    angles = np.deg2rad(np.asarray(azimuths_deg, dtype=float))
+    radii = np.asarray(radii, dtype=float)
+    return cx + radii * np.sin(angles), cy - radii * np.cos(angles)
 
-    # Create separate layers for structural clarity
-    layer_grid = builder.ensure_layer(f"{cfg.layer_prefix}_Grid")
-    layer_petals = builder.ensure_layer(f"{cfg.layer_prefix}_Petals")
-    layer_labels = builder.ensure_layer(f"{cfg.layer_prefix}_Labels")
 
-    stats = calculate_circular_stats(azimuths, cfg.azimuth_type)
-    bin_starts, bin_ends, counts, n_obs = bin_azimuth_data(azimuths, cfg.bin_width_deg, cfg.azimuth_type)
-
-    max_count = int(np.max(counts)) if len(counts) > 0 and n_obs > 0 else 0
-    max_pct = (max_count / n_obs * 100.0) if n_obs > 0 else 10.0
-    # Round scale maximum nicely (e.g. to next 5% or 10%)
-    scale_max_pct = max(5.0, math.ceil(max_pct / 5.0) * 5.0)
-
+def _draw_grid(builder, cfg, layer_grid, layer_labels, scale_max_pct, scaled_radius):
     cx = cfg.origin_x
     cy = cfg.origin_y
     r_max = cfg.radius_mm
-
     # 1. Concentric grid rings (percentages)
     ring_pcts = [scale_max_pct * (i + 1) / cfg.num_grid_rings for i in range(cfg.num_grid_rings)]
     for i, pct in enumerate(ring_pcts):
-        ratio=pct / scale_max_pct
-        r_ring = r_max * (math.sqrt(ratio) if cfg.proportional_to=='area' else ratio)
         builder.add_circle(
             cx=cx,
             cy=cy,
-            radius=r_ring,
+            radius=scaled_radius(pct),
             name=f"rose_ring_{i+1}",
             layer=layer_grid,
             fill_rgb=None,
             outline_width_mm=0.15 if i < cfg.num_grid_rings - 1 else 0.35,
             outline_rgb=cfg.grid_color_rgb if i < cfg.num_grid_rings - 1 else (100, 100, 100),
-        )
-        # Tick label along North axis (offset slightly to right)
-        builder.add_text(
-            x=cx + 1.0,
-            y=cy - r_ring - 2.0,
-            width=12.0,
-            height=4.0,
-            text=f"{pct:.0f}%",
-            font_size_pt=6.5,
-            name=f"rose_ring_lbl_{i+1}",
-            layer=layer_grid,
         )
 
     # 2. Radial spokes (every 30 degrees)
@@ -171,42 +150,14 @@ def build_rose_diagram_plan(
             layer=layer_labels,
         )
 
-    # 4. Sector petals
-    if n_obs > 0 and max_count > 0:
-        for i in range(len(bin_starts)):
-            cnt = counts[i]
-            if cnt == 0:
-                continue
-            pct = cnt / n_obs * 100.0
-            if cfg.proportional_to == "area":
-                r_petal = r_max * math.sqrt(pct / scale_max_pct)
-            else:
-                r_petal = r_max * (pct / scale_max_pct)
+    return ring_pcts
 
-            a1 = float(bin_starts[i])
-            a2 = float(bin_ends[i])
 
-            # Build wedge polygon: center -> arc(a1..a2) -> center
-            # Sample arc every 2 degrees for smooth rendering
-            num_arc_pts = max(3, int(math.ceil((a2 - a1) / 2.0)) + 1)
-            arc_angles = np.linspace(a1, a2, num_arc_pts)
-
-            pts: list[tuple[float, float]] = [(cx, cy)]
-            for ang in arc_angles:
-                pts.append(azimuth_to_page_xy(cx, cy, r_petal, float(ang)))
-            pts.append((cx, cy))
-
-            builder.add_polyline(
-                points=pts,
-                closed=True,
-                name=f"rose_petal_{int(a1):03d}",
-                layer=layer_petals,
-                fill_rgb=cfg.petal_fill_rgb,
-                outline_width_mm=0.25,
-                outline_rgb=cfg.petal_outline_rgb,
-            )
-
-    # 5. Title & statistical summary
+def _draw_summary(builder, cfg, layer_labels, stats, scaling_caption):
+    cx = cfg.origin_x
+    cy = cfg.origin_y
+    r_max = cfg.radius_mm
+    # 6. Title & statistical summary
     builder.add_text(
         x=cx - r_max,
         y=cy - r_max - 18.0,
@@ -218,7 +169,9 @@ def build_rose_diagram_plan(
         name="rose_title",
         layer=layer_labels,
     )
-    mean=stats['mean_azimuth_deg']
+    mean = stats["mean_azimuth_deg"]
+    if mean is not None:
+        mean = round(mean, 1) % (180 if cfg.azimuth_type == AzimuthType.AXIAL else 360)
     summary_text = (f"N = {stats['count']} | Mean = " +
         (f"{mean:.1f}°" if mean is not None else 'undefined') +
         f" | R = {stats['resultant_length_r']:.3f} | Type = {cfg.azimuth_type.value}")
@@ -232,14 +185,90 @@ def build_rose_diagram_plan(
         name="rose_summary",
         layer=layer_labels,
     )
+    builder.add_text(
+        x=cx - r_max, y=cy + r_max + 20.0, width=r_max * 2, height=5.0,
+        text=scaling_caption, font_size_pt=8.0, name="rose_scaling", layer=layer_labels,
+    )
+
+
+def build_rose_diagram_plan(
+    azimuths: list[float] | np.ndarray,
+    config: RoseDiagramConfig | None = None,
+) -> GeologyBatchPlan:
+    """Build a validated CorelDRAW operation plan for a geological rose diagram."""
+    # Config dataclasses are mutable. Validate a snapshot before allocating arrays.
+    cfg = replace(config) if config is not None else RoseDiagramConfig()
+    builder = GeologyPlanBuilder(layer_prefix=cfg.layer_prefix)
+
+    # Create separate layers for structural clarity
+    layer_grid = builder.ensure_layer(f"{cfg.layer_prefix}_Grid")
+    layer_petals = builder.ensure_layer(f"{cfg.layer_prefix}_Petals")
+    layer_labels = builder.ensure_layer(f"{cfg.layer_prefix}_Labels")
+
+    observations = np.asarray(azimuths, dtype=float)
+    bin_starts, bin_ends, counts, n_obs = bin_azimuth_data(observations, cfg.bin_width_deg, cfg.azimuth_type)
+    stats = calculate_circular_stats(observations, cfg.azimuth_type)
+    scaling_caption = ("Scaling: Area-proportional (r ∝ √f)" if cfg.proportional_to == "area"
+                       else "Scaling: Frequency-proportional (r ∝ f)")
+
+    max_count = int(np.max(counts))
+    # Round up to a 5% step using counts so exact multiples stay on the ring.
+    scale_max_pct = 5.0 * math.ceil(20 * max_count / n_obs) if n_obs else 10.0
+
+    cx = cfg.origin_x
+    cy = cfg.origin_y
+    r_max = cfg.radius_mm
+
+    def scaled_radius(pct):
+        ratio = pct / scale_max_pct
+        return r_max * (math.sqrt(ratio) if cfg.proportional_to == "area" else ratio)
+
+    ring_pcts = _draw_grid(builder, cfg, layer_grid, layer_labels, scale_max_pct, scaled_radius)
+    # 4. Sector petals
+    bins = [
+        {"bin_index": i, "start_deg": float(start), "end_deg": float(end), "count": int(count)}
+        for i, (start, end, count) in enumerate(zip(bin_starts, bin_ends, counts))
+    ]
+    if n_obs > 0 and max_count > 0:
+        indices = np.flatnonzero(counts)
+        ratios = (100.0 * counts[indices] / n_obs) / scale_max_pct
+        radii = r_max * (np.sqrt(ratios) if cfg.proportional_to == "area" else ratios)
+        # Uniform sectors have the same number of two-degree arc intervals.
+        # Derive it from the validated bin count (integer degrees divide 360 exactly).
+        num_arc_pts = max(3, math.ceil(180 / len(counts)) + 1)
+        angles = np.linspace(bin_starts[indices], bin_ends[indices], num_arc_pts, axis=1)
+        xs, ys = azimuths_to_page_xy_batch(cx, cy, radii[:, None], angles)
+        arcs = np.stack((xs, ys), axis=-1).tolist()
+        for i, arc in zip(indices.tolist(), arcs):
+            bins[i]["name"] = builder.add_polyline(
+                points=[(cx, cy), *arc],
+                closed=True,
+                name=f"{cfg.layer_prefix}_rose_petal_{i:04d}",
+                layer=layer_petals,
+                fill_rgb=cfg.petal_fill_rgb,
+                outline_width_mm=0.25,
+                outline_rgb=cfg.petal_outline_rgb,
+            )
+
+    # 5. Keep ring labels visible even when a filled petal spans north.
+    for i, pct in enumerate(ring_pcts):
+        builder.add_text(
+            x=cx + 1.0, y=cy - scaled_radius(pct) - 2.0, width=12.0, height=4.0,
+            text=f"{pct:.2f}".rstrip("0").rstrip(".") + "%", font_size_pt=6.5,
+            name=f"rose_ring_lbl_{i+1}", layer=layer_labels,
+        )
+
+    _draw_summary(builder, cfg, layer_labels, stats, scaling_caption)
 
     metadata = {
         "type": "rose_diagram",
         "azimuth_type": cfg.azimuth_type.value,
         "statistics": stats,
         "bin_width_deg": cfg.bin_width_deg,
+        "bins": bins,
         "scale_max_percent": scale_max_pct,
         "observation_count": n_obs,
         "petal_scaling": cfg.proportional_to,
+        "scaling_caption": scaling_caption,
     }
     return builder.build(description=f"Rose Diagram: {cfg.title}", metadata=metadata)

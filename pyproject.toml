@@ -1,20 +1,21 @@
-# Modified for the CorelDRAW 2019 local fork; see CHANGELOG.md.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
 [project]
 name = "coreldraw-live-mcp"
-version = "0.5.0+local2019"
-description = "Safe live CorelDRAW editing through a local MCP server"
+version = "0.6.0"
+description = "Let AI assistants draw and edit native CorelDRAW documents on your own computer"
 readme = "README.md"
-license = { file = "LICENSE" }
-authors = [{ name = "深圳市玄熵智能科技有限责任公司", email = "wuguirong@gmail.com" }]
-keywords = ["coreldraw", "mcp", "ai-agent", "automation", "signage", "com"]
-classifiers = [
-    "License :: OSI Approved :: Apache Software License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.12",
-    "Operating System :: Microsoft :: Windows",
-    "Topic :: Multimedia :: Graphics",
-]
 requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "深圳市玄熵智能科技有限责任公司" }, { name = "Nolanlaw" }]
+keywords = ["coreldraw", "cdr", "vector", "mcp", "mcp-server", "ai-agent", "geology"]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3.12",
+]
 dependencies = [
     "fastmcp>=2.12.3,<4",
     "pywin32>=312,<313; sys_platform == 'win32'",
@@ -31,6 +32,10 @@ dependencies = [
     "qrcode>=8.2,<9",
     "python-barcode>=0.16.1,<0.17",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Nolanlaw/coreldraw-live-mcp"
+Issues = "https://github.com/Nolanlaw/coreldraw-live-mcp/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -85,9 +90,21 @@ all = [
     "uvicorn>=0.30.0",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+[project.scripts]
+coreldraw-live-mcp = "coreldraw_live_mcp_app:main"
+
+# The wheel keeps the source layout in a private folder, so an installed copy
+# behaves exactly like a source checkout.
+[tool.hatch.build.targets.wheel]
+only-include = ["packaging/coreldraw_live_mcp_app"]
+sources = ["packaging"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"server" = "coreldraw_live_mcp_app/app/server"
+"licenses" = "coreldraw_live_mcp_app/app/licenses"
+"examples" = "coreldraw_live_mcp_app/app/examples"
+"LICENSE" = "coreldraw_live_mcp_app/app/LICENSE"
+"NOTICE" = "coreldraw_live_mcp_app/app/NOTICE"
 
 [tool.ruff]
 line-length = 120

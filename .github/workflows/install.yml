@@ -1,0 +1,30 @@
+name: Install test
+
+# Installs this commit on a clean Windows machine with the command from the README, then connects to it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install uv
+        shell: pwsh
+        run: |
+          irm https://astral.sh/uv/install.ps1 | iex
+          "$HOME\.local\bin" >> $env:GITHUB_PATH
+      - name: Install
+        shell: cmd
+        run: uv tool install --python 3.12 https://github.com/%GITHUB_REPOSITORY%/archive/%GITHUB_SHA%.zip
+      - name: Connect
+        shell: bash
+        run: |
+          coreldraw-live-mcp --version
+          npx -y @modelcontextprotocol/inspector@2 --cli coreldraw-live-mcp --method tools/list > tools.json
+          node -e "const n = require('./tools.json').tools.length; console.log(n, 'tools'); process.exit(n === 34 ? 0 : 1)"

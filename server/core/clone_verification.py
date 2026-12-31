@@ -13,52 +13,30 @@ def _assert_same(a,b,message):
 def _surface(item):
     return {k:v for k,v in item.items() if k not in {'shape_id','name','clone','native_styles'}}
 
-def clone_patch_permissions(previous,current,operations,results):
-    permissions={};proofs={};creations={}
-    def allow(sid,fields):permissions.setdefault(sid,set()).update(fields)
-    for op,row in zip(operations,results):
-        sid=row.get('shape_id');kind=op['op']
-        for proof in row.get('clone_proofs',[]):proofs[proof['child_id']]=proof
-        if kind=='shape.create_clone':
-            parent=row['source_id'];creations[sid]=(op,row)
-            if parent not in previous or sid not in current or sid in previous:_fail('creation identities differ')
-            old=previous[parent].get('clone',{'parent_id':None,'child_ids':[],'links':None})
-            wanted={**old,'child_ids':[*old['child_ids'],sid]}
-            _assert_same(current[parent].get('clone'),wanted,'master child list differs after creation')
-            _assert_same(current[sid].get('clone'),{'parent_id':parent,'child_ids':[],
-                'links':{native:True for _,native in CLONE_LINK_FLAGS}},'new relationship differs')
-            allow(parent,{'clone'})
-        if sid not in previous or sid not in current:continue
-        relation=previous[sid].get('clone',{})
-        if relation.get('parent_id') is not None:
-            old=relation;new=current[sid].get('clone',{})
-            _assert_same(new.get('parent_id'),old['parent_id'],'parent changed')
-            _assert_same(new.get('child_ids'),old['child_ids'],'children changed')
-            links=set()
-            if kind.startswith('fill.'):links.add('FillLinked')
-            if kind=='outline.set':links.add('OutlineLinked')
-            if kind in GEOMETRY_OPS:links.update({'ShapeLinked','TransformLinked'})
-            if kind in CLONE_OP_NAMES:
-                requested={native for key,native in CLONE_LINK_FLAGS if kind=='clone.restore_links' or op.get(key) is True}
-                links.update(requested)
-                if any(not new['links'][flag] for flag in requested):_fail('requested property was not restored')
-                for flag in requested:
-                    if flag in PAINT:allow(sid,PAINT[flag])
-                    elif flag in {'ShapeLinked','TransformLinked'}:allow(sid,GEOMETRY)
-                    elif flag=='BitmapColorMaskLinked' and not old['links'][flag]:
-                        _fail('bitmap mask restoration needs native mask readback')
-            if links:
-                expected={**old,'links':{**old['links'],**{flag:new['links'][flag] for flag in links}}}
-                _assert_same(new,expected,'unrequested relationship change')
-                allow(sid,{'clone'})
-        for child_id in relation.get('child_ids',[]):
-            child=previous.get(child_id)
-            if child is None:continue
-            flags=child.get('clone',{}).get('links',{})
-            if kind.startswith('fill.') and flags.get('FillLinked'):allow(child_id,PAINT['FillLinked'])
-            if kind=='outline.set' and flags.get('OutlineLinked'):allow(child_id,PAINT['OutlineLinked'])
-            if kind in GEOMETRY_OPS and flags.get('ShapeLinked') and flags.get('TransformLinked'):
-                allow(child_id,GEOMETRY)
+def _child_links(op, sid, old, new, allow):
+    kind = op["op"]
+    _assert_same(new.get('parent_id'),old['parent_id'],'parent changed')
+    _assert_same(new.get('child_ids'),old['child_ids'],'children changed')
+    links=set()
+    if kind.startswith('fill.'):links.add('FillLinked')
+    if kind=='outline.set':links.add('OutlineLinked')
+    if kind in GEOMETRY_OPS:links.update({'ShapeLinked','TransformLinked'})
+    if kind in CLONE_OP_NAMES:
+        requested={native for key,native in CLONE_LINK_FLAGS if kind=='clone.restore_links' or op.get(key) is True}
+        links.update(requested)
+        if any(not new['links'][flag] for flag in requested):_fail('requested property was not restored')
+        for flag in requested:
+            if flag in PAINT:allow(sid,PAINT[flag])
+            elif flag in {'ShapeLinked','TransformLinked'}:allow(sid,GEOMETRY)
+            elif flag=='BitmapColorMaskLinked' and not old['links'][flag]:
+                _fail('bitmap mask restoration needs native mask readback')
+    if links:
+        expected={**old,'links':{**old['links'],**{flag:new['links'][flag] for flag in links}}}
+        _assert_same(new,expected,'unrequested relationship change')
+        allow(sid,{'clone'})
+
+
+def _check_creations(creations, proofs, previous, current):
     for sid,(op,row) in creations.items():
         proof=proofs.get(sid)
         if proof is None:_fail('creation copy proof missing')
@@ -73,6 +51,9 @@ def clone_patch_permissions(previous,current,operations,results):
         for key in ('width','height'):
             if abs(child['bounds'][key]-source['bounds'][key])>.00011:_fail('copied dimensions differ')
         if op.get('name') and child['name']!=op['name']:_fail('requested name differs')
+
+
+def _check_links(permissions, proofs, previous, current):
     for sid,fields in permissions.items():
         if sid not in previous or sid not in current:continue
         child=current[sid];relation=child.get('clone',{})
@@ -94,4 +75,35 @@ def clone_patch_permissions(previous,current,operations,results):
         if fields.intersection(GEOMETRY) and relation['links']['ShapeLinked'] and relation['links']['TransformLinked']:
             for key in GEOMETRY:
                 _assert_same(proof['at_source'].get(key),current[parent].get(key),'linked geometry differs: '+key)
+
+
+def clone_patch_permissions(previous,current,operations,results):
+    permissions={};proofs={};creations={}
+    def allow(sid,fields):permissions.setdefault(sid,set()).update(fields)
+    for op,row in zip(operations,results):
+        sid=row.get('shape_id');kind=op['op']
+        for proof in row.get('clone_proofs',[]):proofs[proof['child_id']]=proof
+        if kind=='shape.create_clone':
+            parent=row['source_id'];creations[sid]=(op,row)
+            if parent not in previous or sid not in current or sid in previous:_fail('creation identities differ')
+            old=previous[parent].get('clone',{'parent_id':None,'child_ids':[],'links':None})
+            wanted={**old,'child_ids':[*old['child_ids'],sid]}
+            _assert_same(current[parent].get('clone'),wanted,'master child list differs after creation')
+            _assert_same(current[sid].get('clone'),{'parent_id':parent,'child_ids':[],
+                'links':{native:True for _,native in CLONE_LINK_FLAGS}},'new relationship differs')
+            allow(parent,{'clone'})
+        if sid not in previous or sid not in current:continue
+        relation=previous[sid].get('clone',{})
+        if relation.get('parent_id') is not None:
+            _child_links(op, sid, relation, current[sid].get('clone', {}), allow)
+        for child_id in relation.get('child_ids',[]):
+            child=previous.get(child_id)
+            if child is None:continue
+            flags=child.get('clone',{}).get('links',{})
+            if kind.startswith('fill.') and flags.get('FillLinked'):allow(child_id,PAINT['FillLinked'])
+            if kind=='outline.set' and flags.get('OutlineLinked'):allow(child_id,PAINT['OutlineLinked'])
+            if kind in GEOMETRY_OPS and flags.get('ShapeLinked') and flags.get('TransformLinked'):
+                allow(child_id,GEOMETRY)
+    _check_creations(creations, proofs, previous, current)
+    _check_links(permissions, proofs, previous, current)
     return permissions

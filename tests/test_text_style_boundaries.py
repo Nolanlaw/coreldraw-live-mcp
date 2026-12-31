@@ -113,3 +113,100 @@ def test_font_summary_uses_all_verified_body_glyphs_but_preserves_mixed_and_lega
     assert item['text_style']['Font']==''
     with native_text_readback(complete=False):update_text_font_summary(item,runs)
     assert item['text_style']['Font']==''
+
+
+def test_segment_cache_reuses_identical_raw_character_style_and_resets_at_cuts(monkeypatch):
+    from core import appearance
+    calls = {'n': 0}
+
+    def counting_resolve(value):
+        calls['n'] += 1
+        return deepcopy(value)
+
+    monkeypatch.setattr(appearance, 'resolved_native_style', counting_resolve)
+
+    def make_span(position, raw_str, resolved_style):
+        row = NS(
+            Font='Arial', Size=9, Bold=False, Italic=False, Underline=0, Strikethru=0,
+            Position=0, HorizShift=0, VertShift=0, CharSpacing=0, CharSet=0,
+            LanguageID=1033, RangeKerning=0, CharAngle=0,
+        )
+        row.ObjectStyle = NS(
+            GetPropertyAsString=lambda name: raw_str,
+            GetProperty=lambda name: resolved_style,
+        )
+        return row
+
+    # Positions 0..2 share identical values & raw_char; pos 3 flips dormant RTL;
+    # pos 4 sits on an initial cut (paragraph/EnumRanges boundary) and must re-resolve.
+    styles_data = [
+        ('same', style('Arial')),
+        ('same', style('Arial')),
+        ('same', style('Arial')),
+        ('diff_rtl', style('OtherRTL')),
+        ('same', style('Arial')),
+    ]
+    cuts, values = complete_character_boundaries(
+        None,
+        NS(Characters=lambda start, count: make_span(start - 1, *styles_data[start - 1])),
+        'abcde',
+        5,
+        {0, 4, 5},
+        {},
+    )
+    assert calls['n'] == 3  # pos 0, pos 3 (changed raw), pos 4 (after cut reset)
+    assert cuts == {0, 3, 4, 5}
+    assert values[3]['RTL']['font'] == 'OtherRTL'
+
+
+def test_cql_style_batching_skips_story_characters_on_cache_hits(monkeypatch):
+    from core import appearance
+    resolved_calls = []
+
+    def counting_resolve(value):
+        resolved_calls.append(value)
+        return deepcopy(value)
+
+    monkeypatch.setattr(appearance, 'resolved_native_style', counting_resolve)
+
+    styles_data = [
+        ('same', style('Arial')),
+        ('same', style('Arial')),
+        ('diff_rtl', style('OtherRTL')),
+        ('same', style('Arial')),
+    ]
+    char_lookups = []
+
+    def characters(start, count):
+        pos = start - 1
+        char_lookups.append(pos)
+        row = NS(
+            Font='Arial', Size=9, Bold=False, Italic=False, Underline=0, Strikethru=0,
+            Position=0, HorizShift=0, VertShift=0, CharSpacing=0, CharSet=0,
+            LanguageID=1033, RangeKerning=0, CharAngle=0,
+        )
+        row.ObjectStyle = NS(GetProperty=lambda name: styles_data[pos][1])
+        return row
+
+    def evaluate(query):
+        items = re.findall(r'Item\((\d+),(\d+)\)', query)
+        if 'ObjectStyle.GetPropertyAsString' in query:
+            return [[int(start) - 1, int(count), styles_data[int(start) - 1][0]] for count, start in items]
+        return [[int(start) - 1, int(count), 'Arial', 9, False, False, 0, 0, 0, 0, 0, 0, 0, 1033, 0, 0]
+                for count, start in items]
+
+    fake_shape = NS(_oleobj_=object())
+    cuts, values = complete_character_boundaries(
+        fake_shape,
+        NS(Characters=characters),
+        'abcd',
+        4,
+        {0, 3, 4},
+        {},
+        evaluate=evaluate,
+    )
+    # Pos 1 hits (values, 'same') cache without touching story.Characters!
+    assert char_lookups == [0, 2, 3]
+    assert len(resolved_calls) == 3
+    assert cuts == {0, 2, 3, 4}
+    assert values[2]['RTL']['font'] == 'OtherRTL'

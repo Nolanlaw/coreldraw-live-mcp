@@ -161,6 +161,48 @@ def _translated_geometry(value, field, dx, dy):
     return result
 
 
+def _check_projection_metadata(definition, page):
+    projected = [s['shape_id'] for s in page['shapes'] if s['shape_id'] in definition]
+    if page.get('master_shape_ids') != projected:
+        _fail('master projection identity metadata differs from native objects')
+    offset = page.get('master_projection_offset_mm')
+    if projected:
+        if not isinstance(offset,list) or len(offset)!=2 or not all(
+                isinstance(v,(int,float)) and not isinstance(v,bool) and isfinite(v) for v in offset):
+            _fail('native master projection origin is missing or invalid')
+    elif offset is not None:
+        _fail('unrepresented master projection has an unexpected origin')
+
+
+def _projected_shape(old, new, was, offset):
+    if offset is None or len(offset) != 2:
+        _fail('native page projection origin is missing')
+    dx, dy = offset
+    if was is None:
+        expected = deepcopy(new)
+        for field in ('bounds','curve','display_curve','native_shape'):
+            if field in expected:expected[field] = _translated_geometry(expected[field],field,dx,dy)
+    else:
+        expected = deepcopy(was)
+        for field in old.keys() | new.keys():
+            if field == 'page' or old.get(field) == new.get(field):continue
+            if field not in new:expected.pop(field,None)
+            elif field in {'bounds','curve','display_curve','native_shape'}:
+                expected[field] = _translated_geometry(new[field],field,dx,dy)
+            elif old.get(field) == was.get(field):expected[field] = deepcopy(new[field])
+            else:_fail('changed master property lacks an independent page projection rule: '+field)
+    return expected
+
+
+def _check_projection_order(new_page, new_master, ids, current):
+    layer_order=[row['name'] for row in new_page.get('master_layers',[])]
+    expected_order = ([s['shape_id'] for layer in layer_order for s in new_master
+                      if s['shape_id'] in current and s['layer']==layer]
+                      if layer_order else [s['shape_id'] for s in new_master if s['shape_id'] in current])
+    if [s['shape_id'] for s in new_page['shapes'] if s['shape_id'] in ids] != expected_order:
+        _fail('master page projection order differs from the native definition')
+
+
 def verify_master_projections(old_master, new_master, old_page, new_page):
     old = {s['shape_id']:s for s in old_master}
     new = {s['shape_id']:s for s in new_master}
@@ -168,16 +210,7 @@ def verify_master_projections(old_master, new_master, old_page, new_page):
     previous = {s['shape_id']:s for s in old_page['shapes'] if s['shape_id'] in ids}
     current = {s['shape_id']:s for s in new_page['shapes'] if s['shape_id'] in ids}
     for definition, page in ((old,old_page),(new,new_page)):
-        projected = [s['shape_id'] for s in page['shapes'] if s['shape_id'] in definition]
-        if page.get('master_shape_ids') != projected:
-            _fail('master projection identity metadata differs from native objects')
-        offset = page.get('master_projection_offset_mm')
-        if projected:
-            if not isinstance(offset,list) or len(offset)!=2 or not all(
-                    isinstance(v,(int,float)) and not isinstance(v,bool) and isfinite(v) for v in offset):
-                _fail('native master projection origin is missing or invalid')
-        elif offset is not None:
-            _fail('unrepresented master projection has an unexpected origin')
+        _check_projection_metadata(definition, page)
     if previous and current and old_page.get('master_projection_offset_mm') != new_page.get('master_projection_offset_mm'):
         _fail('native page projection origin changed')
     offset = new_page.get('master_projection_offset_mm')
@@ -192,30 +225,39 @@ def verify_master_projections(old_master, new_master, old_page, new_page):
         if now is None:
             if was is not None:_fail('master projection disappeared')
             continue  # Odd/even or non-page desktop content remains explicit.
-        if offset is None or len(offset) != 2:
-            _fail('native page projection origin is missing')
-        dx, dy = offset
-        if was is None:
-            expected = deepcopy(new[sid])
-            for field in ('bounds','curve','display_curve','native_shape'):
-                if field in expected:expected[field] = _translated_geometry(expected[field],field,dx,dy)
-        else:
-            expected = deepcopy(was)
-            for field in old[sid].keys() | new[sid].keys():
-                if field == 'page' or old[sid].get(field) == new[sid].get(field):continue
-                if field not in new[sid]:expected.pop(field,None)
-                elif field in {'bounds','curve','display_curve','native_shape'}:
-                    expected[field] = _translated_geometry(new[sid][field],field,dx,dy)
-                elif old[sid].get(field) == was.get(field):expected[field] = deepcopy(new[sid][field])
-                else:_fail('changed master property lacks an independent page projection rule: '+field)
+        expected = _projected_shape(old.get(sid), new[sid], was, offset)
         expected['page'] = now['page']
         if expected != now:_fail('master page projection changed outside its verified definition')
-    layer_order=[row['name'] for row in new_page.get('master_layers',[])]
-    expected_order = ([s['shape_id'] for layer in layer_order for s in new_master
-                      if s['shape_id'] in current and s['layer']==layer]
-                      if layer_order else [s['shape_id'] for s in new_master if s['shape_id'] in current])
-    if [s['shape_id'] for s in new_page['shapes'] if s['shape_id'] in ids] != expected_order:
-        _fail('master page projection order differs from the native definition')
+    _check_projection_order(new_page, new_master, ids, current)
+
+
+def _check_master_content(before, after, old_master, new_master, page_index, operations):
+    verify_layer_rows(old_master['layers'], new_master['layers'], operations, scope='master')
+    for key in old_master.keys() | new_master.keys():
+        if key not in {'layers', 'shapes'} and old_master.get(key) != new_master.get(key):
+            _fail('master definition coordinate frame changed')
+    old_by_id = {s['shape_id']: s for s in old_master['shapes']}
+    new_by_id = {s['shape_id']: s for s in new_master['shapes']}
+    master_ids = old_by_id.keys() | new_by_id.keys()
+    for document, definition in ((before, old_by_id), (after, new_by_id)):
+        first = {s['shape_id']: s for s in document['pages'][0]['shapes']}
+        for sid, row in definition.items():
+            if sid not in first:
+                if old_by_id.get(sid) != new_by_id.get(sid):
+                    _fail('an unrepresented master definition changed')
+                continue
+            left = {k:v for k,v in row.items() if k != 'page'}
+            right = {k:v for k,v in first[sid].items() if k != 'page'}
+            if left != right:_fail('master definition differs from its page1 projection')
+    # On page1 the native definition and bound check cover the same objects.
+    # On another bound page, master IDs must also be represented there, so
+    # that the existing complete per-object intent verifier covers the edit.
+    bound_old = {s['shape_id'] for s in before['pages'][page_index-1]['shapes']}
+    bound_new = {s['shape_id'] for s in after['pages'][page_index-1]['shapes']}
+    for sid in master_ids:
+        if old_by_id.get(sid) != new_by_id.get(sid) and sid not in bound_old | bound_new:
+            _fail('changed master definition is outside the bound intent check')
+    return master_ids
 
 
 def verify_other_pages(before, after, page_index, operations):
@@ -231,31 +273,7 @@ def verify_other_pages(before, after, page_index, operations):
     if (old_master is None) != (new_master is None):_fail('master readback coverage disappeared')
     master_ids = set()
     if old_master is not None:
-        verify_layer_rows(old_master['layers'], new_master['layers'], operations, scope='master')
-        for key in old_master.keys() | new_master.keys():
-            if key not in {'layers', 'shapes'} and old_master.get(key) != new_master.get(key):
-                _fail('master definition coordinate frame changed')
-        old_by_id = {s['shape_id']: s for s in old_master['shapes']}
-        new_by_id = {s['shape_id']: s for s in new_master['shapes']}
-        master_ids = old_by_id.keys() | new_by_id.keys()
-        for document, definition in ((before, old_by_id), (after, new_by_id)):
-            first = {s['shape_id']: s for s in document['pages'][0]['shapes']}
-            for sid, row in definition.items():
-                if sid not in first:
-                    if old_by_id.get(sid) != new_by_id.get(sid):
-                        _fail('an unrepresented master definition changed')
-                    continue
-                left = {k:v for k,v in row.items() if k != 'page'}
-                right = {k:v for k,v in first[sid].items() if k != 'page'}
-                if left != right:_fail('master definition differs from its page1 projection')
-        # On page1 the native definition and bound check cover the same objects.
-        # On another bound page, master IDs must also be represented there, so
-        # that the existing complete per-object intent verifier covers the edit.
-        bound_old = {s['shape_id'] for s in before['pages'][page_index-1]['shapes']}
-        bound_new = {s['shape_id'] for s in after['pages'][page_index-1]['shapes']}
-        for sid in master_ids:
-            if old_by_id.get(sid) != new_by_id.get(sid) and sid not in bound_old | bound_new:
-                _fail('changed master definition is outside the bound intent check')
+        master_ids = _check_master_content(before, after, old_master, new_master, page_index, operations)
     for i, (old, new) in enumerate(zip(before['pages'], after['pages']), 1):
         if old_master is not None:
             verify_master_projections(old_master['shapes'], new_master['shapes'], old, new)

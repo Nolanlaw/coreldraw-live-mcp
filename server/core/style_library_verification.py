@@ -88,41 +88,25 @@ def _color_edges(sheet,uid,fn):
         for row in sheet[key]:row['properties']=_walk(row['properties'],change)
 
 
-def verify_style_library(before,after,op,*,source_properties=None):
-    expected=deepcopy(before);kind=op['op'];name=op['name']
-    if kind=='style.create_from_shape':
-        if not isinstance(source_properties,dict):_fail('source appearance proof is required')
-        key='style_sets' if op['category']=='style' else 'styles'
-        rows=[row for row in after[key] if row['name']==name]
-        if len(rows)!=1 or any(row['name']==name for k in ('styles','style_sets','object_defaults') for row in before[k]):
-            _fail('creation did not add exactly one new named definition')
-        wanted={'name':name,'category':op['category'],'style_set':key=='style_sets',
-            'object_defaults':False,'based_on':source_properties.get('inherits') or None,
-            'properties':source_properties}
-        if rows[0]!=wanted:_fail('created style differs from the captured source appearance')
-        expected[key]=deepcopy(after[key])
-        if [row for row in expected[key] if row['name']!=name]!=before[key]:
-            _fail('style creation changed existing definitions or order')
-    elif kind in {'style.apply','color_style.apply'}:
-        pass
-    elif kind=='style.set_fill_rgb':
-        _,row=_named(expected,name)
-        if row['category']!='fill':_fail('RGB edit does not target a fill style')
-        row['properties']['primaryColor']='RGB255,USER,'+','.join(map(str,op['value']))+',100,'+_ZERO
-    elif kind=='style.rename':
-        renamed_key,row=_named(expected,name);row['name']=op['new_name']
-        for key in ('styles','style_sets','object_defaults'):
-            for item in expected[key]:
-                if item['based_on']==name:item['based_on']=op['new_name']
-                item['properties']=rename_references(item['properties'],name,op['new_name'])
-        _native_renamed_order(expected,after,renamed_key)
-    elif kind=='style.delete':
-        key,row=_named(expected,name);expected[key].remove(row)
-        for group in ('styles','style_sets','object_defaults'):
-            for item in expected[group]:
-                if item['based_on']==name:item['based_on']=row['based_on']
-                item['properties']=detach_references(item['properties'],name,row['properties'])
-    elif kind=='color_style.create':
+def _expected_creation(expected, before, after, op, source_properties):
+    name = op["name"]
+    if not isinstance(source_properties,dict):_fail('source appearance proof is required')
+    key='style_sets' if op['category']=='style' else 'styles'
+    rows=[row for row in after[key] if row['name']==name]
+    if len(rows)!=1 or any(row['name']==name for k in ('styles','style_sets','object_defaults') for row in before[k]):
+        _fail('creation did not add exactly one new named definition')
+    wanted={'name':name,'category':op['category'],'style_set':key=='style_sets',
+        'object_defaults':False,'based_on':source_properties.get('inherits') or None,
+        'properties':source_properties}
+    if rows[0]!=wanted:_fail('created style differs from the captured source appearance')
+    expected[key]=deepcopy(after[key])
+    if [row for row in expected[key] if row['name']!=name]!=before[key]:
+        _fail('style creation changed existing definitions or order')
+
+
+def _expected_color_change(expected, before, after, op):
+    kind, name = op["op"], op["name"]
+    if kind=='color_style.create':
         rows=[row for row in after['color_styles'] if row['name']==name]
         if len(rows)!=1 or any(row['name']==name for row in before['color_styles']):_fail('new color definition is missing or duplicated')
         ref=color_reference(rows[0]['native'])
@@ -148,7 +132,34 @@ def verify_style_library(before,after,op,*,source_properties=None):
         _color_edges(expected,ref[2],update)
         if kind.endswith('.rename'):_native_renamed_order(expected,after,'color_styles')
     else:_fail('unknown style intent')
+
+
+def verify_style_library(before,after,op,*,source_properties=None):
+    expected=deepcopy(before);kind=op['op'];name=op['name']
+    if kind=='style.create_from_shape':
+        _expected_creation(expected, before, after, op, source_properties)
+    elif kind in {'style.apply','color_style.apply'}:
+        pass
+    elif kind=='style.set_fill_rgb':
+        _,row=_named(expected,name)
+        if row['category']!='fill':_fail('RGB edit does not target a fill style')
+        row['properties']['primaryColor']='RGB255,USER,'+','.join(map(str,op['value']))+',100,'+_ZERO
+    elif kind=='style.rename':
+        renamed_key,row=_named(expected,name);row['name']=op['new_name']
+        for key in ('styles','style_sets','object_defaults'):
+            for item in expected[key]:
+                if item['based_on']==name:item['based_on']=op['new_name']
+                item['properties']=rename_references(item['properties'],name,op['new_name'])
+        _native_renamed_order(expected,after,renamed_key)
+    elif kind=='style.delete':
+        key,row=_named(expected,name);expected[key].remove(row)
+        for group in ('styles','style_sets','object_defaults'):
+            for item in expected[group]:
+                if item['based_on']==name:item['based_on']=row['based_on']
+                item['properties']=detach_references(item['properties'],name,row['properties'])
+    else:
+        _expected_color_change(expected, before, after, op)
     if expected!=after:
-        from core.verification import differences
+        from core.verify.delta import differences
         _fail('unrequested definition/default/color change: '+str(differences(expected,after,limit=5)))
     return {'style_library_verified':True,'resource_name':name,'operation':kind}

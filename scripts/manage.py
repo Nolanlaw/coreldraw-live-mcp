@@ -58,6 +58,7 @@ def corel_registered(progid):
 
 def process_info(pid):
     """Read native process identity, as in the existing PowerShell stop entry."""
+    require_windows()
     if int(pid) <= 0:
         return None
     command = ("$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
@@ -96,6 +97,7 @@ def port_free(port):
 
 @contextmanager
 def startup_lock(root):
+    require_windows()
     import msvcrt
     path = Path(root) / 'logs/startup.lock'
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -211,6 +213,7 @@ def start(root, port=18765, progid=DEFAULT_PROGID, open_browser=False, wait=Fals
 
 def terminate_owned(root, record, process):
     """Stop only the verified server and its same-command Python redirector child."""
+    require_windows()
     command = ("$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
                "$p=Get-CimInstance Win32_Process -Filter 'ParentProcessId = " + str(record['pid']) + "';"
                "@($p|Select-Object ProcessId,CommandLine)|ConvertTo-Json -Compress")
@@ -235,6 +238,7 @@ def terminate_owned(root, record, process):
 
 
 def stop(root, check_only=False):
+    require_windows()
     root = Path(root).resolve()
     path = root / 'logs/shared-service.json'
     if not path.exists():
@@ -250,7 +254,7 @@ def stop(root, check_only=False):
     try:
         if db:
             db.execute('BEGIN IMMEDIATE')
-            active = db.execute("SELECT id,status FROM requests WHERE status IN ('queued','running','outcome_unknown')").fetchall()
+            active = db.execute("SELECT id,status FROM requests WHERE status IN ('queued','running','outcome_unknown','outcome_unknown_after_restart')").fetchall()
             if active:
                 raise RuntimeError('Unfinished native request(s): ' + ', '.join(f'{key} ({status})' for key, status in active))
         if check_only:

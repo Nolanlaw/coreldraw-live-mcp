@@ -3,6 +3,7 @@
 import os
 import tempfile
 import csv
+import codecs
 from pathlib import Path
 from string import Formatter
 import uuid
@@ -11,10 +12,10 @@ from core.connection import get_connection
 from core.models import ToolResult
 
 
-def read_excel_data(path: str, sheet: int = 0, has_header: bool = True) -> ToolResult:
+def read_excel_data(path: str, sheet: int = 0, has_header: bool = True, encoding: str = "utf-8") -> ToolResult:
     """读取 Excel 数据源，返回行数据列表。sheet 为工作表索引（0-based）。"""
     if Path(path).suffix.lower()=='.csv':
-        return _read_csv_data(path,has_header)
+        return _read_csv_data(path,has_header,encoding)
     try:
         import pandas as pd
     except ImportError:
@@ -29,8 +30,6 @@ def read_excel_data(path: str, sheet: int = 0, has_header: bool = True) -> ToolR
             df = pd.read_excel(path, sheet_name=sheet, engine="openpyxl")
         elif ext == ".xls":
             df = pd.read_excel(path, sheet_name=sheet, engine="xlrd")
-        elif ext == ".csv":
-            df = pd.read_csv(path)
         else:
             return ToolResult.fail(f"不支持的文件格式: {ext}，支持 .xlsx/.xls/.csv")
 
@@ -63,10 +62,11 @@ def read_excel_data(path: str, sheet: int = 0, has_header: bool = True) -> ToolR
         return ToolResult.fail(f"读取 Excel 失败: {e}")
 
 
-def _read_csv_data(path,has_header):
+def _read_csv_data(path,has_header,encoding="utf-8"):
     """Use stdlib CSV text values; never infer identifiers as numbers."""
     try:
-        with Path(path).open(encoding='utf-8-sig',newline='') as stream:
+        codec = 'utf-8-sig' if codecs.lookup(encoding).name == 'utf-8' else encoding
+        with Path(path).open(encoding=codec, errors='strict', newline='') as stream:
             rows=[row for row in csv.reader(stream,strict=True) if row]
         if not rows:raise ValueError('CSV contains no rows')
         columns=rows.pop(0) if has_header else [f'col_{i}' for i in range(len(rows[0]))]
@@ -87,6 +87,11 @@ def _legacy_variants(template_path,records,names,output_dir):
         columns=list(records[0])
         if not columns or any(set(row)!=set(columns) for row in records):
             raise ValueError('Data records must use the same nonempty columns')
+        from core.csv_fields import _validate_and_normalize_filename
+
+        seen = set()
+        for number, name in enumerate(names, 1):
+            _validate_and_normalize_filename(name, "naming_pattern", number, seen)
         output=Path(output_dir).expanduser().resolve()
         data_merge_live.live._validated_destination(str(output/'merge-input-path.cdr'),suffixes={'.cdr'},overwrite=True)
         output.mkdir(parents=True,exist_ok=True)
@@ -94,14 +99,26 @@ def _legacy_variants(template_path,records,names,output_dir):
         source_dir=output/('.coreldraw-'+task_id+'-input');source_dir.mkdir()
         source=source_dir/'records.csv';filename_column='__coreldraw_filename__'
         while filename_column in columns: filename_column += '_'
-        with source.open('x',encoding='utf-8-sig',newline='') as stream:
-            writer=csv.DictWriter(stream,fieldnames=[*columns,filename_column]);writer.writeheader()
-            for row,name in zip(records,names):
-                writer.writerow({**{key:'' if value is None else str(value) for key,value in row.items()},filename_column:name})
-        field_map={key:[{'page_index':1,'target':key}] for key in columns}
-        template=str(Path(template_path).expanduser().resolve())
-        planned=data_merge_live.plan_data_merge(template,str(source),field_map,filename_column)
-        if not planned.success:return planned
+        # Execution needs the CSV for resume. Only uncommitted planning inputs are disposable.
+        planned = None
+        owned = False
+        try:
+            # This is the native merge input, never a spreadsheet report. Preserve literal formulas.
+            with source.open('x',encoding='utf-8-sig',newline='') as stream:
+                owned = True
+                writer=csv.DictWriter(stream,fieldnames=[*columns,filename_column]);writer.writeheader()
+                for row,name in zip(records,names):
+                    writer.writerow({**{key:'' if value is None else str(value) for key,value in row.items()},filename_column:name})
+            field_map={key:[{'page_index':1,'target':key}] for key in columns}
+            template=str(Path(template_path).expanduser().resolve())
+            planned=data_merge_live.plan_data_merge(template,str(source),field_map,filename_column)
+            if not planned.success:
+                return planned
+        finally:
+            if planned is None or not planned.success:
+                if owned:
+                    source.unlink(missing_ok=True)
+                source_dir.rmdir()
         result=data_merge_live.merge_csv_records(template_path=template,data_path=str(source),field_map=field_map,
             filename_column=filename_column,output_dir=str(output),request_id=task_id,
             expected_template_sha256=planned.data['template_sha256'],expected_data_sha256=planned.data['data_sha256'])
@@ -119,9 +136,10 @@ def merge_record(template_path: str, data: dict, output_path: str) -> ToolResult
     return result
 
 
-def batch_merge(template_path: str, data_path: str, output_dir: str, naming_pattern: str = "{room}") -> ToolResult:
+def batch_merge(template_path: str, data_path: str, output_dir: str, naming_pattern: str = "{room}",
+                encoding: str = "utf-8") -> ToolResult:
     """Compatibility CSV/Excel adapter, with strict naming and per-file native verification."""
-    read=read_excel_data(data_path)
+    read=read_excel_data(data_path,encoding=encoding)
     if not read.success:return read
     records=read.data['records'];columns=read.data['columns']
     try:

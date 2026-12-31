@@ -2,10 +2,11 @@
 
 import os
 
+from core.constants import cdr
 from core.connection import get_connection
 from core.models import ToolResult
 
-_CDR_TEXT_SHAPE = 3
+_CDR_TEXT_SHAPE = cdr("cdrTextShape")
 
 
 def populate_title_block(

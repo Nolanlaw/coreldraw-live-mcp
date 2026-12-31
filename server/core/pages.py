@@ -95,6 +95,69 @@ def prepare_page_change(doc, before, op, bound_index):
             'source_name': str(doc.Pages.Item(op['page_index']).Name) if 'page_index' in op else None}
 
 
+def _copy_layers(destination, source_layers):
+    by_name = {str(layer.Name): layer for layer in destination.Layers}
+    created = {}
+    for layer in reversed(source_layers):
+        label = str(layer.Name)
+        target = by_name.get(label)
+        if target is None:
+            target = destination.CreateLayer(label)
+        created[label] = target
+    for layer in list(destination.Layers):
+        if str(layer.Name) not in created and not bool(layer.IsSpecialLayer):
+            if int(layer.Shapes.Count):raise RuntimeError('PAGE_COPY_FAILED: unexpected destination contents')
+            layer.Delete()
+    return created
+
+
+def _copy_range(doc, roots, created, locks):
+    shape_range = doc.Application.CreateShapeRange()
+    for shape in roots:shape_range.Add(shape)
+    if int(shape_range.Count)!=len(roots):
+        raise RuntimeError('PAGE_COPY_FAILED: source range omitted an object')
+    copied = list(shape_range.CopyToLayer(next(iter(created.values()))))
+    if len(copied) != len(roots):
+        raise RuntimeError('PAGE_COPY_FAILED: native root count differs')
+    for old, new in zip(roots, copied):
+        if str(old.Name) != str(new.Name) or int(old.Type) != int(new.Type):
+            raise RuntimeError('PAGE_COPY_FAILED: native root correspondence differs')
+    for old, new in reversed(list(zip(roots, copied))):
+        new.MoveToLayer(created[str(old.Layer.Name)])
+        new.OrderToFront()
+    for shape,locked in zip(copied,locks):
+        if locked:shape.Locked=True
+
+
+def _copy_roots(doc, source_layers, created):
+    roots = []
+    for layer in source_layers:
+        roots.extend(list(layer.Shapes))
+    # Copy all roots together so native internal references (text chains,
+    # connectors, groups, clones) are remapped by Corel, across layer boundaries.
+    if not roots:
+        return
+    layer_flags=[(layer,bool(layer.Visible),bool(layer.Editable)) for layer in source_layers]
+    locks=[bool(shape.Locked) for shape in roots]
+    try:
+        # Corel v21 omits shapes on hidden/non-editable layers and locked
+        # objects from a ShapeRange. Materialize them only within this
+        # command group, then restore the source flags before verification.
+        for layer,visible,editable in layer_flags:
+            if int(layer.Shapes.Count):
+                if not visible:layer.Visible=True
+                if not editable:layer.Editable=True
+        for shape,locked in zip(roots,locks):
+            if locked:shape.Locked=False
+        _copy_range(doc, roots, created, locks)
+    finally:
+        for shape,locked in zip(roots,locks):
+            if locked and not bool(shape.Locked):shape.Locked=True
+        for layer,visible,editable in reversed(layer_flags):
+            if bool(layer.Editable)!=editable:layer.Editable=editable
+            if bool(layer.Visible)!=visible:layer.Visible=visible
+
+
 def _copy_page(doc, source, insert_after, name):
     # Background is document-wide in v21. Assigning its current mode can
     # reset its color, so capture the color before any background setter.
@@ -112,58 +175,8 @@ def _copy_page(doc, source, insert_after, name):
     if bool(destination.PrintExportBackground)!=print_background:
         destination.PrintExportBackground=print_background
     source_layers = [layer for layer in source.Layers if not bool(layer.Master)]
-    by_name = {str(layer.Name): layer for layer in destination.Layers}
-    created = {}
-    for layer in reversed(source_layers):
-        label = str(layer.Name)
-        target = by_name.get(label)
-        if target is None:
-            target = destination.CreateLayer(label)
-        created[label] = target
-    for layer in list(destination.Layers):
-        if str(layer.Name) not in created and not bool(layer.IsSpecialLayer):
-            if int(layer.Shapes.Count):raise RuntimeError('PAGE_COPY_FAILED: unexpected destination contents')
-            layer.Delete()
-    roots = []
-    for layer in source_layers:
-        roots.extend(list(layer.Shapes))
-    # Copy all roots together so native internal references (text chains,
-    # connectors, groups, clones) are remapped by Corel, across layer boundaries.
-    copied = []
-    if roots:
-        layer_flags=[(layer,bool(layer.Visible),bool(layer.Editable)) for layer in source_layers]
-        locks=[bool(shape.Locked) for shape in roots]
-        try:
-            # Corel v21 omits shapes on hidden/non-editable layers and locked
-            # objects from a ShapeRange. Materialize them only within this
-            # command group, then restore the source flags before verification.
-            for layer,visible,editable in layer_flags:
-                if int(layer.Shapes.Count):
-                    if not visible:layer.Visible=True
-                    if not editable:layer.Editable=True
-            for shape,locked in zip(roots,locks):
-                if locked:shape.Locked=False
-            shape_range = doc.Application.CreateShapeRange()
-            for shape in roots:shape_range.Add(shape)
-            if int(shape_range.Count)!=len(roots):
-                raise RuntimeError('PAGE_COPY_FAILED: source range omitted an object')
-            copied = list(shape_range.CopyToLayer(next(iter(created.values()))))
-            if len(copied) != len(roots):
-                raise RuntimeError('PAGE_COPY_FAILED: native root count differs')
-            for old, new in zip(roots, copied):
-                if str(old.Name) != str(new.Name) or int(old.Type) != int(new.Type):
-                    raise RuntimeError('PAGE_COPY_FAILED: native root correspondence differs')
-            for old, new in reversed(list(zip(roots, copied))):
-                new.MoveToLayer(created[str(old.Layer.Name)])
-                new.OrderToFront()
-            for shape,locked in zip(copied,locks):
-                if locked:shape.Locked=True
-        finally:
-            for shape,locked in zip(roots,locks):
-                if locked and not bool(shape.Locked):shape.Locked=True
-            for layer,visible,editable in reversed(layer_flags):
-                if bool(layer.Editable)!=editable:layer.Editable=editable
-                if bool(layer.Visible)!=visible:layer.Visible=visible
+    created = _copy_layers(destination, source_layers)
+    _copy_roots(doc, source_layers, created)
     # Restore the source top-to-bottom layer order and every local layer flag.
     previous=None
     for layer in source_layers:
@@ -214,7 +227,7 @@ def _renumbered_default_name(old_name, old_index, new_name, new_index):
 
 def verify_page_change(before, after, op, plan):
     from core.symbol_readback import canonical_definition_shapes
-    from core.verification import differences
+    from core.verify.delta import differences
     wanted = deepcopy(before)
     pages = []
     for ordinal, old_index in enumerate(plan['order'], 1):
