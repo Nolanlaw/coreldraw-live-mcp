@@ -620,7 +620,7 @@ def test_tx12_writer_mutex_rotates_on_sta_for_process_and_window(monkeypatch):
             r"Local\CorelAgentWriter-77", r"Local\CorelAgentWriter-78", r"Local\CorelAgentWriter-78"]
         unavailable.add(r"Local\CorelAgentWriter-77")
         app.AppWindow.Handle = 31
-        assert not conn.connect() and "Another bridge" in conn.status.last_error
+        assert not conn.connect() and "already controls this CorelDRAW window" in conn.status.last_error
         assert not conn.safe_call(lambda: pytest.fail("unowned writer"))["success"]
     finally:
         conn.disconnect()
